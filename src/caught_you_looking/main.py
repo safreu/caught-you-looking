@@ -1,5 +1,5 @@
 from queue import Queue
-from threading import Thread
+from threading import Event, Thread
 
 from caught_you_looking.camera import open_camera
 from caught_you_looking.cli import parse_args
@@ -24,28 +24,37 @@ def main():
         return
 
     events: Queue[str] = Queue()
+    errors: Queue[Exception] = Queue()
 
-    listener = Thread(target=listen_events, args=(events,), daemon=True)
+    stop_event = Event()
+
+    listener = Thread(target=listen_events, args=(events, stop_event, errors))
 
     listener.start()
+    try:
+        with open_camera() as camera, create_landmarker() as landmarker:
+            monitors = get_monitors()
 
-    with open_camera() as camera, create_landmarker() as landmarker:
-        monitors = get_monitors()
+            calibrations = resolve_calibrations(
+                args.profile,
+                monitors,
+                camera,
+                landmarker,
+                recalibrate=args.recalibrate,
+                duration=args.duration,
+            )
 
-        calibrations = resolve_calibrations(
-            args.profile,
-            monitors,
-            camera,
-            landmarker,
-            recalibrate=args.recalibrate,
-            duration=args.duration,
-        )
+            tracker = MonitorTracker(calibrations, args.window_size, args.dwell_time)
 
-        tracker = MonitorTracker(calibrations, args.window_size, args.dwell_time)
+            tracker.sync_focus(get_focused_monitor())
 
-        tracker.sync_focus(get_focused_monitor())
+            run_tracking(camera, landmarker, tracker, events, stop_event, args.preview)
+    finally:
+        stop_event.set()
+        listener.join()
 
-        run_tracking(camera, landmarker, tracker, events, args.preview)
+    if not errors.empty():
+        raise errors.get_nowait()
 
 
 if __name__ == "__main__":

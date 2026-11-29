@@ -4,6 +4,7 @@ import socket
 import subprocess
 from pathlib import Path
 from queue import Empty, Queue
+from threading import Event
 from typing import Any
 
 
@@ -49,24 +50,38 @@ def get_focused_monitor() -> str | None:
     return next((monitor["name"] for monitor in monitors if monitor["focused"]), None)
 
 
-def listen_events(events: Queue[str]) -> None:
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
-        connection.connect(str(get_event_socket_path()))
+def listen_events(
+    events: Queue[str], stop_event: Event, errors: Queue[Exception]
+) -> None:
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+            connection.connect(str(get_event_socket_path()))
+            connection.settimeout(0.5)
 
-        buffer = b""
-        while True:
-            data = connection.recv(4096)
+            buffer = b""
+            while not stop_event.is_set():
+                try:
+                    data = connection.recv(4096)
+                except TimeoutError:
+                    continue
 
-            if not data:
-                break
-            buffer += data
-            while b"\n" in buffer:
-                line, _, buffer = buffer.partition(b"\n")
+                if not data:
+                    if not stop_event.is_set():
+                        raise ConnectionError("Hyprland event socket disconnected")
+                    break
 
-                monitor = parse_focused_monitor_event(line.decode("utf-8"))
+                buffer += data
+                while b"\n" in buffer:
+                    line, _, buffer = buffer.partition(b"\n")
 
-                if monitor is not None:
-                    events.put(monitor)
+                    monitor = parse_focused_monitor_event(line.decode("utf-8"))
+
+                    if monitor is not None:
+                        events.put(monitor)
+    except Exception as e:  # noqa: BLE001
+        errors.put(e)
+    finally:
+        stop_event.set()
 
 
 def parse_focused_monitor_event(event: str) -> str | None:

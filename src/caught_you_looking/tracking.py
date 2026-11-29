@@ -1,6 +1,7 @@
 import time
 from collections import deque
 from queue import Queue
+from threading import Event
 
 import cv2
 from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
@@ -82,10 +83,11 @@ def run_tracking(
     landmarker: FaceLandmarker,
     tracker: MonitorTracker,
     events: Queue[str],
+    stop_event: Event,
     preview: bool = False,
 ) -> None:
     try:
-        while True:
+        while not stop_event.is_set():
             sucess, bgr_frame = camera.read()
 
             if not sucess:
