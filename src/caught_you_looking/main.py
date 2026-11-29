@@ -33,7 +33,7 @@ def main():
 
         tracker = MonitorTracker(calibrations, args.window_size, args.dwell_time)
 
-        run_tracking(camera, landmarker, tracker)
+        run_tracking(camera, landmarker, tracker, args.preview)
 
 
 if __name__ == "__main__":

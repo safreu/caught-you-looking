@@ -44,4 +44,10 @@ def parse_args() -> argparse.Namespace:
         help="List available calibration profiles",
     )
 
+    parser.add_argument(
+        "--preview",
+        action="store_true",
+        help="Opens a preview window displaying the captured video",
+    )
+
     return parser.parse_args()

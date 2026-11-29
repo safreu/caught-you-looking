@@ -73,6 +73,7 @@ def run_tracking(
     camera: cv2.VideoCapture,
     landmarker: FaceLandmarker,
     tracker: MonitorTracker,
+    preview: bool = False,
 ) -> None:
     try:
         while True:
@@ -81,7 +82,8 @@ def run_tracking(
             if not sucess:
                 break
 
-            # cv2.imshow("HeadFocus", bgr_frame)
+            if preview:
+                cv2.imshow("HeadFocus", bgr_frame)
 
             pose = detect_head_pose(bgr_frame, landmarker)
 
