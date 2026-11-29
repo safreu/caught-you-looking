@@ -1,5 +1,6 @@
 import time
 from collections import deque
+from queue import Queue
 
 import cv2
 from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
@@ -7,7 +8,7 @@ from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
 from caught_you_looking.calibration import MonitorCalibration, find_closest_monitor
 from caught_you_looking.detection import detect_head_pose
 from caught_you_looking.headpose import HeadPose
-from caught_you_looking.hyprland import focus_monitor
+from caught_you_looking.hyprland import drain_focus_events, focus_monitor
 
 
 class MonitorTracker:
@@ -68,11 +69,19 @@ class MonitorTracker:
         self.candidate_monitor = None
         self.candidate_since = 0.0
 
+    def sync_focus(self, monitor: str | None) -> None:
+        if self.current_monitor == monitor:
+            return
+
+        self.current_monitor = monitor
+        self._reset_candidates()
+
 
 def run_tracking(
     camera: cv2.VideoCapture,
     landmarker: FaceLandmarker,
     tracker: MonitorTracker,
+    events: Queue[str],
     preview: bool = False,
 ) -> None:
     try:
@@ -87,13 +96,18 @@ def run_tracking(
 
             pose = detect_head_pose(bgr_frame, landmarker)
 
+            monitor = drain_focus_events(events)
+
+            if monitor is not None:
+                tracker.sync_focus(monitor)
+
             selected = tracker.update(pose)
 
             if selected is not None:
                 focus_monitor(selected)
                 print(f"Selected monitor: {selected}")
 
-            if cv2.waitKey(1) & 0xFF == ord("q"):
+            if preview and cv2.waitKey(1) & 0xFF == ord("q"):
                 break
     finally:
         cv2.destroyAllWindows()
