@@ -1,0 +1,30 @@
+from caught_you_looking.camera import open_camera
+from caught_you_looking.cli import parse_args
+from caught_you_looking.detection import create_landmarker
+from caught_you_looking.hyprland import get_monitors
+from caught_you_looking.profiles import resolve_calibrations
+from caught_you_looking.tracking import MonitorTracker, run_tracking
+
+
+def main():
+    args = parse_args()
+
+    with open_camera() as camera, create_landmarker() as landmarker:
+        monitors = get_monitors()
+
+        calibrations = resolve_calibrations(
+            args.profile,
+            monitors,
+            camera,
+            landmarker,
+            recalibrate=args.recalibrate,
+            duration=args.duration,
+        )
+
+        tracker = MonitorTracker(calibrations, args.window_size, args.dwell_time)
+
+        run_tracking(camera, landmarker, tracker)
+
+
+if __name__ == "__main__":
+    main()

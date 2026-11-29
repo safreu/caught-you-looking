@@ -1,0 +1,41 @@
+import cv2
+from mediapipe.tasks.python.vision.face_landmarker import (
+    FaceLandmarker,
+)
+
+from caught_you_looking.calibration import (
+    MonitorCalibration,
+    calibrate_monitors,
+    calibration_matches,
+)
+from caught_you_looking.paths import get_calibration_path
+from caught_you_looking.persistence import load_calibrations, save_calibrations
+
+
+def resolve_calibrations(
+    profile: str,
+    monitors: list[str],
+    camera: cv2.VideoCapture,
+    landmarker: FaceLandmarker,
+    *,
+    recalibrate: bool = False,
+    duration: float = 2.0,
+) -> list[MonitorCalibration]:
+    calibration_path = get_calibration_path(profile)
+
+    if recalibrate or not calibration_path.is_file():
+        calibrations = calibrate_monitors(monitors, camera, landmarker, duration)
+
+        save_calibrations(calibration_path, calibrations)
+
+        return calibrations
+
+    calibrations = load_calibrations(calibration_path)
+
+    if not calibration_matches(monitors, calibrations):
+        raise RuntimeError(
+            f"Connected monitors do not match profile `{profile}`. "
+            "Select another profile or use `--recalibrate`."
+        )
+
+    return calibrations
