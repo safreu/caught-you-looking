@@ -8,7 +8,7 @@ from caught_you_looking.calibration import (
     calibrate_monitors,
     calibration_matches,
 )
-from caught_you_looking.paths import get_calibration_path
+from caught_you_looking.paths import get_calibration_path, get_calibrations_dir
 from caught_you_looking.persistence import load_calibrations, save_calibrations
 
 
@@ -39,3 +39,9 @@ def resolve_calibrations(
         )
 
     return calibrations
+
+
+def list_profiles() -> list[str]:
+    directory = get_calibrations_dir()
+
+    return sorted(path.stem for path in directory.glob("*.json") if path.is_file())

@@ -38,4 +38,10 @@ def parse_args() -> argparse.Namespace:
         help="Calibration profile to use",
     )
 
+    parser.add_argument(
+        "--list-profiles",
+        action="store_true",
+        help="List available calibration profiles",
+    )
+
     return parser.parse_args()
