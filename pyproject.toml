@@ -32,5 +32,13 @@ extend-select = ["I"]
 testpaths = ["tests"]
 addopts = "-ra"
 
+[tool.coverage.run]
+source = ["caught_you_looking"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
 [dependency-groups]
-dev = ["pytest>=9.2.0", "ruff>=0.17.6"]
+dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "ruff>=0.17.6"]
