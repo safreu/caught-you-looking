@@ -2,8 +2,9 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from caught_you_looking.calibration import MonitorCalibration
-from caught_you_looking.headpose import HeadPose
+from caught_you_looking.vision.headpose import HeadPose
+
+from .calibration import MonitorCalibration
 
 
 def save_calibrations(path: Path, calibrations: list[MonitorCalibration]) -> None:

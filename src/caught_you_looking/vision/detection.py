@@ -10,8 +10,8 @@ from mediapipe.tasks.python.vision.face_landmarker import (
     FaceLandmarkerOptions,
 )
 
-from caught_you_looking.headpose import HeadPose
-from caught_you_looking.models import ensure_model
+from .headpose import HeadPose
+from .models import ensure_model
 
 
 def create_landmarker():

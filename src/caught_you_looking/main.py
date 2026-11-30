@@ -1,60 +1,50 @@
-from queue import Queue
-from threading import Event, Thread
-
-from caught_you_looking.camera import open_camera
+from caught_you_looking.calibration.profiles import list_profiles, resolve_calibrations
 from caught_you_looking.cli import parse_args
-from caught_you_looking.detection import create_landmarker
-from caught_you_looking.hyprland import get_focused_monitor, get_monitors, listen_events
-from caught_you_looking.profiles import list_profiles, resolve_calibrations
-from caught_you_looking.tracking import MonitorTracker, run_tracking
+from caught_you_looking.hyprland.commands import get_focused_monitor, get_monitors
+from caught_you_looking.hyprland.listener import HyprlandEventListener
+from caught_you_looking.tracking.runtime import run_tracking
+from caught_you_looking.tracking.tracker import MonitorTracker
+from caught_you_looking.vision.camera import open_camera
+from caught_you_looking.vision.detection import create_landmarker
 
 
-def main():
-
+def main() -> None:
     args = parse_args()
 
     if args.list_profiles:
-        profiles = list_profiles()
-
-        if not profiles:
-            print("No available profiles.")
-        else:
-            print(*profiles, sep="\n")
-
+        print_profiles()
         return
 
-    events: Queue[str] = Queue()
-    errors: Queue[Exception] = Queue()
+    with (
+        open_camera() as camera,
+        create_landmarker() as landmarker,
+    ):
+        monitors = get_monitors()
 
-    stop_event = Event()
+        calibrations = resolve_calibrations(
+            args.profile,
+            monitors,
+            camera,
+            landmarker,
+            recalibrate=args.recalibrate,
+            duration=args.duration,
+        )
 
-    listener = Thread(target=listen_events, args=(events, stop_event, errors))
+        tracker = MonitorTracker(calibrations, args.window_size, args.dwell_time)
 
-    listener.start()
-    try:
-        with open_camera() as camera, create_landmarker() as landmarker:
-            monitors = get_monitors()
-
-            calibrations = resolve_calibrations(
-                args.profile,
-                monitors,
-                camera,
-                landmarker,
-                recalibrate=args.recalibrate,
-                duration=args.duration,
-            )
-
-            tracker = MonitorTracker(calibrations, args.window_size, args.dwell_time)
-
+        with HyprlandEventListener(socket_timeout=args.socket_timeout) as listener:
             tracker.sync_focus(get_focused_monitor())
 
-            run_tracking(camera, landmarker, tracker, events, stop_event, args.preview)
-    finally:
-        stop_event.set()
-        listener.join()
+            run_tracking(camera, landmarker, tracker, listener, args.preview)
 
-    if not errors.empty():
-        raise errors.get_nowait()
+
+def print_profiles() -> None:
+    profiles = list_profiles()
+
+    if not profiles:
+        print("No available profiles.")
+    else:
+        print(*profiles, sep="\n")
 
 
 if __name__ == "__main__":
