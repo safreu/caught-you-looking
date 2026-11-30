@@ -10,12 +10,15 @@ from mediapipe.tasks.python.vision.face_landmarker import (
     FaceLandmarkerOptions,
 )
 
-from caught_you_looking.headpose import HeadPose
+from .headpose import HeadPose
+from .models import ensure_model
 
 
 def create_landmarker():
+    model_path = ensure_model()
+
     options = FaceLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path="models/face_landmarker.task"),
+        base_options=BaseOptions(model_asset_path=str(model_path)),
         running_mode=RunningMode.VIDEO,
         num_faces=1,
         output_facial_transformation_matrixes=True,

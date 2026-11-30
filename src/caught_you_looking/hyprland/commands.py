@@ -1,8 +1,9 @@
 import json
 import subprocess
+from typing import Any
 
 
-def get_monitors() -> list[str]:
+def _call_monitors_cmd() -> list[dict[str, Any]]:
     result = subprocess.run(
         ["hyprctl", "monitors", "-j"],
         capture_output=True,
@@ -10,9 +11,18 @@ def get_monitors() -> list[str]:
         check=True,
     )
 
-    monitors = json.loads(result.stdout)
+    return json.loads(result.stdout)
+
+
+def get_monitors() -> list[str]:
+    monitors = _call_monitors_cmd()
 
     return [monitor["name"] for monitor in monitors]
+
+
+def get_focused_monitor() -> str | None:
+    monitors = _call_monitors_cmd()
+    return next((monitor["name"] for monitor in monitors if monitor["focused"]), None)
 
 
 def focus_monitor(name: str) -> None:
