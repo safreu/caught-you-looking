@@ -7,7 +7,7 @@ from caught_you_looking.calibration.profiles import validate_profile_name
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        prog="Cyl (Caught you looking)",
+        prog="cyl",
         description="Automatically focuses monitors based on head orientation",
     )
 
@@ -30,7 +30,7 @@ def parse_args() -> argparse.Namespace:
         "--window-size",
         type=int,
         default=5,
-        help="Requiered window size",
+        help="Number of head pose samples used for smoothing",
     )
 
     parser.add_argument(
