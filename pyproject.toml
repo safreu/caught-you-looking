@@ -1,10 +1,21 @@
 [project]
 name = "caught-you-looking"
 version = "0.1.0"
-description = "Add your description here"
+description = "Automatic monitor focusing based on head orientation for Hyprland."
 readme = "README.md"
 authors = [{ name = "Samuel Freundel", email = "samuel.freundel@uni-ulm.de" }]
 requires-python = ">=3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["hyprland", "wayland", "head-tracking", "computer-vision"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Desktop Environment",
+]
 dependencies = [
   "mediapipe>=1.2.3",
   "numpy>=2.5.5",
@@ -12,8 +23,13 @@ dependencies = [
   "scipy>=1.18.1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/safreu/caught-you-looking"
+Repository = "https://github.com/safreu/caught-you-looking"
+Issues = "https://github.com/safreu/caught-you-looking/issues"
+
 [project.scripts]
-caught-you-looking = "caught_you_looking:main"
+caught-you-looking = "caught_you_looking.main:main"
 cyl = "caught_you_looking.main:main"
 
 [build-system]
