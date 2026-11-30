@@ -1,8 +1,9 @@
 # Caught You Looking
 
 [![CI](https://github.com/safreu/caught-you-looking/actions/workflows/ci.yml/badge.svg)](https://github.com/safreu/caught-you-looking/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/caught-you-looking)](https://pypi.org/project/caught-you-looking/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/Python-3.14+-blue.svg)](https://www.python.org/)
+[![Python](https://img.shields.io/pypi/pyversions/caught-you-looking)](https://pypi.org/project/caught-you-looking/)
 
 Caught You Looking (`cyl`) is a lightweight utility for Hyprland that automatically focuses monitors based on your head orientation. It uses a webcam and computer vision to determine which monitor you are looking towards, allowing you to switch monitor focus without using your mouse or keyboard.
 
@@ -26,9 +27,21 @@ Caught You Looking (`cyl`) is a lightweight utility for Hyprland that automatica
 
 ## Installation
 
-### Using uv
+### Using uv (recommended)
 
-Install directly from the GitHub repository:
+```sh
+uv tool install caught-you-looking
+```
+
+### Using pipx
+
+```sh
+pipx install caught-you-looking
+```
+
+### From GitHub
+
+To install the latest development version:
 
 ```sh
 uv tool install git+https://github.com/safreu/caught-you-looking.git
@@ -41,6 +54,21 @@ git clone https://github.com/safreu/caught-you-looking.git
 cd caught-you-looking
 uv sync
 uv run cyl
+```
+
+## Updating
+
+To update an existing installation using uv:
+
+```sh
+uv tool upgrade caught-you-looking
+```
+
+Or using pipx:
+
+```sh
+pipx upgrade caught-you-looking
+
 ```
 
 ## Usage

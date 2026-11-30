@@ -1,0 +1,20 @@
+import re
+from argparse import ArgumentTypeError
+from math import isfinite
+
+
+def validate_profile_name(name: str) -> str:
+    match = re.fullmatch(r"[a-zA-Z0-9_-]+", name)
+    if match:
+        return match.group()
+    else:
+        raise ValueError("Profile name is invalid")
+
+
+def validate_socket_timeout(value: str) -> float:
+    socket_timeout = float(value)
+
+    if socket_timeout <= 0 or not isfinite(socket_timeout):
+        raise ArgumentTypeError("Socket timeout must be positive and finite")
+
+    return socket_timeout

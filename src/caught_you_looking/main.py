@@ -1,11 +1,6 @@
-from caught_you_looking.calibration.profiles import list_profiles, resolve_calibrations
+from argparse import Namespace
+
 from caught_you_looking.cli import parse_args
-from caught_you_looking.hyprland.commands import get_focused_monitor, get_monitors
-from caught_you_looking.hyprland.listener import HyprlandEventListener
-from caught_you_looking.tracking.runtime import run_tracking
-from caught_you_looking.tracking.tracker import MonitorTracker
-from caught_you_looking.vision.camera import open_camera
-from caught_you_looking.vision.detection import create_landmarker
 
 
 def main() -> None:
@@ -14,6 +9,18 @@ def main() -> None:
     if args.list_profiles:
         print_profiles()
         return
+
+    run(args)
+
+
+def run(args: Namespace) -> None:
+    from caught_you_looking.calibration.profiles import resolve_calibrations
+    from caught_you_looking.hyprland.commands import get_focused_monitor, get_monitors
+    from caught_you_looking.hyprland.listener import HyprlandEventListener
+    from caught_you_looking.tracking.runtime import run_tracking
+    from caught_you_looking.tracking.tracker import MonitorTracker
+    from caught_you_looking.vision.camera import open_camera
+    from caught_you_looking.vision.detection import create_landmarker
 
     with (
         open_camera() as camera,
@@ -39,6 +46,8 @@ def main() -> None:
 
 
 def print_profiles() -> None:
+    from caught_you_looking.calibration.profiles import list_profiles
+
     profiles = list_profiles()
 
     if not profiles:

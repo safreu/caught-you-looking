@@ -2,10 +2,10 @@ from argparse import ArgumentTypeError
 
 import pytest
 
-from caught_you_looking.calibration.profiles import (
+from caught_you_looking.cli import validate_socket_timeout
+from caught_you_looking.validation import (
     validate_profile_name,
 )
-from caught_you_looking.cli import validate_socket_timeout
 
 
 @pytest.mark.parametrize(

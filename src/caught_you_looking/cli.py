@@ -1,8 +1,6 @@
 import argparse
-from argparse import ArgumentTypeError
-from math import isfinite
 
-from caught_you_looking.calibration.profiles import validate_profile_name
+from caught_you_looking.validation import validate_profile_name, validate_socket_timeout
 
 
 def parse_args() -> argparse.Namespace:
@@ -60,12 +58,3 @@ def parse_args() -> argparse.Namespace:
     )
 
     return parser.parse_args()
-
-
-def validate_socket_timeout(value: str) -> float:
-    socket_timeout = float(value)
-
-    if socket_timeout <= 0 or not isfinite(socket_timeout):
-        raise ArgumentTypeError("Socket timeout must be positive and finite")
-
-    return socket_timeout

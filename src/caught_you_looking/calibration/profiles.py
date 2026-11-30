@@ -1,17 +1,14 @@
-import re
+from typing import TYPE_CHECKING
 
-import cv2
-from mediapipe.tasks.python.vision.face_landmarker import (
-    FaceLandmarker,
-)
+if TYPE_CHECKING:
+    import cv2
+    from mediapipe.tasks.python.vision.face_landmarker import (
+        FaceLandmarker,
+    )
+
+    from .calibration import MonitorCalibration
 
 from caught_you_looking.paths import get_calibration_path, get_calibrations_dir
-
-from .calibration import (
-    MonitorCalibration,
-    calibrate_monitors,
-)
-from .persistence import load_calibrations, save_calibrations
 
 
 def resolve_calibrations(
@@ -23,6 +20,9 @@ def resolve_calibrations(
     recalibrate: bool = False,
     duration: float = 2.0,
 ) -> list[MonitorCalibration]:
+    from .calibration import calibrate_monitors
+    from .persistence import load_calibrations, save_calibrations
+
     calibration_path = get_calibration_path(profile)
 
     if recalibrate or not calibration_path.is_file():
@@ -52,14 +52,6 @@ def list_profiles() -> list[str]:
 def calibration_matches(
     monitors: list[str], calibrations: list[MonitorCalibration]
 ) -> bool:
-    calibrated = set({calibration.name for calibration in calibrations})
+    calibrated = {calibration.name for calibration in calibrations}
     connected = set(monitors)
     return calibrated == connected
-
-
-def validate_profile_name(name: str) -> str:
-    match = re.fullmatch(r"[a-zA-Z0-9_-]+", name)
-    if match:
-        return match.group()
-    else:
-        raise ValueError("Profile name is invalid")
