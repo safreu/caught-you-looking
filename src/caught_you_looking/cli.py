@@ -1,6 +1,10 @@
 import argparse
 
-from caught_you_looking.validation import validate_profile_name, validate_socket_timeout
+from caught_you_looking.validation import (
+    validate_fps,
+    validate_profile_name,
+    validate_socket_timeout,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -56,5 +60,14 @@ def parse_args() -> argparse.Namespace:
         default=2.0,
         help="Hyprland socket connection timeout in seconds",
     )
+
+    parser.add_argument(
+        "--fps",
+        type=validate_fps,
+        default=15,
+        help="Target camera frame rate",
+    )
+
+    # TODO: Camera should be configurabel, so a validation is needed and probably a list_camera() to check which one to select
 
     return parser.parse_args()
