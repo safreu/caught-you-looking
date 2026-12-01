@@ -76,14 +76,14 @@ def resolve_camera(index: int) -> CameraDevice:
 
 @contextmanager
 def open_camera(device: int = 0, fps: int = 15) -> Iterator[cv2.VideoCapture]:
+    logger.debug("Opening camera device %d.", device)
     camera = cv2.VideoCapture(device)
-    configure_fps(camera, fps)
 
     try:
-        logger.debug("Opening camera device %d.", device)
-
         if not camera.isOpened():
             raise RuntimeError("Could not open camera")
+
+        configure_fps(camera, fps)
 
         logger.debug("Camera device %d opened successfully.", device)
 

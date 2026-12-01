@@ -1,5 +1,6 @@
 import time
 from collections import deque
+from math import isfinite
 
 from caught_you_looking.calibration.calibration import (
     MonitorCalibration,
@@ -18,12 +19,11 @@ class MonitorTracker:
         if not calibrations:
             raise ValueError("At least one calibrations is required")
 
-        # TODO: Move the validation of `window_size` and `dwell_time` into validate as their are from arguments passed via cli
         if window_size < 1:
             raise ValueError("Window size must be positive")
 
-        if dwell_time < 0:
-            raise ValueError("Dwell time must not be negative")
+        if dwell_time < 0 or not isfinite(dwell_time):
+            raise ValueError("Dwell time must not be negative and finite")
 
         self.calibrations = calibrations
         self.current_monitor: str | None = None

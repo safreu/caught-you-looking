@@ -33,6 +33,33 @@ def validate_camera(value: str) -> int:
     camera = int(value)
 
     if camera < 0:
-        raise ArgumentTypeError("Camera index must be positive")
+        raise ArgumentTypeError("Camera index must be non-negative")
 
     return camera
+
+
+def validate_window_size(value: str) -> int:
+    window_size = int(value)
+
+    if window_size <= 0:
+        raise ArgumentTypeError("Window size must be positive")
+
+    return window_size
+
+
+def validate_dwell_time(value: str) -> float:
+    dwell_time = float(value)
+
+    if dwell_time < 0 or not isfinite(dwell_time):
+        raise ArgumentTypeError("Dwell time must be non-negative and finite")
+
+    return dwell_time
+
+
+def validate_duration(value: str) -> float:
+    duration = float(value)
+
+    if duration <= 0 or not isfinite(duration):
+        raise ArgumentTypeError("Duration must be positove and finite")
+
+    return duration

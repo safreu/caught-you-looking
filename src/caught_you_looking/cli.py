@@ -2,9 +2,12 @@ import argparse
 
 from caught_you_looking.validation import (
     validate_camera,
+    validate_duration,
+    validate_dwell_time,
     validate_fps,
     validate_profile_name,
     validate_socket_timeout,
+    validate_window_size,
 )
 
 
@@ -19,19 +22,22 @@ def parse_args() -> argparse.Namespace:
     )
 
     parser.add_argument(
-        "--dwell-time", type=float, default=0.6, help="Required dwell time in seconds"
+        "--dwell-time",
+        type=validate_dwell_time,
+        default=0.3,
+        help="Required dwell time in seconds",
     )
 
     parser.add_argument(
         "--duration",
-        type=float,
+        type=validate_duration,
         default=2.0,
         help="Required time for monitor calibration",
     )
 
     parser.add_argument(
         "--window-size",
-        type=int,
+        type=validate_window_size,
         default=5,
         help="Number of head pose samples used for smoothing",
     )
@@ -89,7 +95,5 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="List available camera devices",
     )
-
-    # TODO: Camera should be configurabel, so a validation is needed and probably a list_camera() to check which one to select
 
     return parser.parse_args()

@@ -4,124 +4,193 @@ from pathlib import Path
 import pytest
 
 from caught_you_looking.calibration.calibration import MonitorCalibration
-from caught_you_looking.calibration.persistence import (
-    load_calibrations,
-    save_calibrations,
-)
+from caught_you_looking.calibration.persistence import load_profile, save_profile
+from caught_you_looking.calibration.profile import CalibrationProfile
 from caught_you_looking.vision.headpose import HeadPose
 
 
 @pytest.fixture
-def calibrations() -> list[MonitorCalibration]:
-    return [
-        MonitorCalibration("DP-1", HeadPose(10.0, 40.0, 5.0)),
-        MonitorCalibration("DP-2", HeadPose(-5.0, 0.0, -2.0)),
-        MonitorCalibration("DP-3", HeadPose(15.0, -40.0, 3.0)),
-    ]
+def profile() -> CalibrationProfile:
+    return CalibrationProfile(
+        camera_identifier="/dev/v4l/by-id/test-camera",
+        camera_name="Test Camera",
+        monitors=[
+            MonitorCalibration(
+                name="DP-1",
+                pose=HeadPose(pitch=10.0, yaw=20.0, roll=0.0),
+            ),
+            MonitorCalibration(
+                name="HDMI-A-1",
+                pose=HeadPose(pitch=-10.0, yaw=-20.0, roll=5.0),
+            ),
+        ],
+    )
 
 
-def test_save_calibrations(
-    tmp_path: Path,
-    calibrations: list[MonitorCalibration],
-) -> None:
+def test_save_profile_creates_file(tmp_path: Path, profile: CalibrationProfile) -> None:
     path = tmp_path / "default.json"
 
-    save_calibrations(path, calibrations)
+    save_profile(path, profile)
 
     assert path.is_file()
 
 
-def test_save_creates_parent_directories(
-    tmp_path: Path,
-    calibrations: list[MonitorCalibration],
+def test_save_profile_creates_parent_directories(
+    tmp_path: Path, profile: CalibrationProfile
 ) -> None:
     path = tmp_path / "nested" / "calibrations" / "default.json"
 
-    save_calibrations(path, calibrations)
+    save_profile(path, profile)
 
     assert path.is_file()
 
 
-def test_save_json_structure(tmp_path: Path) -> None:
+def test_save_profile_json_structure(
+    tmp_path: Path, profile: CalibrationProfile
+) -> None:
     path = tmp_path / "default.json"
 
-    calibrations = [
-        MonitorCalibration("DP-1", HeadPose(10.0, 20.0, 30.0)),
-    ]
-
-    save_calibrations(path, calibrations)
+    save_profile(path, profile)
 
     data = json.loads(path.read_text(encoding="utf-8"))
 
     assert data == {
+        "camera_identifier": "/dev/v4l/by-id/test-camera",
+        "camera_name": "Test Camera",
         "monitors": [
             {
                 "name": "DP-1",
                 "pose": {
                     "pitch": 10.0,
                     "yaw": 20.0,
-                    "roll": 30.0,
+                    "roll": 0.0,
+                },
+            },
+            {
+                "name": "HDMI-A-1",
+                "pose": {
+                    "pitch": -10.0,
+                    "yaw": -20.0,
+                    "roll": 5.0,
                 },
             },
         ],
     }
 
 
-def test_calibration_roundtrip(
-    tmp_path: Path,
-    calibrations: list[MonitorCalibration],
+def test_profile_roundtrip(tmp_path: Path, profile: CalibrationProfile) -> None:
+    path = tmp_path / "default.json"
+
+    save_profile(path, profile)
+
+    assert load_profile(path) == profile
+
+
+def test_profile_with_empty_monitors(tmp_path: Path) -> None:
+    path = tmp_path / "default.json"
+
+    profile = CalibrationProfile(
+        camera_identifier="test-camera",
+        camera_name="Test Camera",
+        monitors=[],
+    )
+
+    save_profile(path, profile)
+
+    assert load_profile(path) == profile
+
+
+def test_save_profile_overwrites_existing_file(
+    tmp_path: Path, profile: CalibrationProfile
 ) -> None:
     path = tmp_path / "default.json"
 
-    save_calibrations(path, calibrations)
-    loaded = load_calibrations(path)
+    save_profile(path, profile)
 
-    assert loaded == calibrations
+    updated_profile = CalibrationProfile(
+        camera_identifier="another-camera",
+        camera_name="Another Camera",
+        monitors=[],
+    )
 
+    save_profile(path, updated_profile)
 
-def test_empty_calibration_roundtrip(tmp_path: Path) -> None:
-    path = tmp_path / "default.json"
-
-    save_calibrations(path, [])
-
-    assert load_calibrations(path) == []
-
-
-def test_save_overwrites_existing_calibration(
-    tmp_path: Path,
-    calibrations: list[MonitorCalibration],
-) -> None:
-    path = tmp_path / "default.json"
-
-    save_calibrations(path, calibrations)
-
-    replacement = [
-        MonitorCalibration("HDMI-A-1", HeadPose(0.0, 0.0, 0.0)),
-    ]
-
-    save_calibrations(path, replacement)
-
-    assert load_calibrations(path) == replacement
+    assert load_profile(path) == updated_profile
 
 
-def test_load_nonexistent_file(tmp_path: Path) -> None:
-    path = tmp_path / "nonexistent.json"
-
+def test_load_nonexistent_profile(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError):
-        load_calibrations(path)
+        load_profile(tmp_path / "missing.json")
 
 
 def test_load_invalid_json(tmp_path: Path) -> None:
-    path = tmp_path / "invalid.json"
+    path = tmp_path / "default.json"
     path.write_text("invalid json", encoding="utf-8")
 
     with pytest.raises(json.JSONDecodeError):
-        load_calibrations(path)
+        load_profile(path)
 
 
-def test_load_missing_monitors(tmp_path: Path) -> None:
-    path = tmp_path / "invalid.json"
-    path.write_text("{}", encoding="utf-8")
+def test_load_profile_without_monitors(tmp_path: Path) -> None:
+    path = tmp_path / "default.json"
+
+    path.write_text(
+        json.dumps(
+            {
+                "camera_identifier": "test-camera",
+                "camera_name": "Test Camera",
+            }
+        ),
+        encoding="utf-8",
+    )
 
     with pytest.raises(KeyError):
-        load_calibrations(path)
+        load_profile(path)
+
+
+def test_load_legacy_profile(tmp_path: Path) -> None:
+    path = tmp_path / "default.json"
+
+    path.write_text(
+        json.dumps(
+            {
+                "monitors": [
+                    {
+                        "name": "DP-1",
+                        "pose": {
+                            "pitch": 10.0,
+                            "yaw": 20.0,
+                            "roll": 0.0,
+                        },
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(RuntimeError, match="--recalibrate"):
+        load_profile(path)
+
+
+@pytest.mark.parametrize(
+    "missing_field",
+    ["camera_identifier", "camera_name"],
+)
+def test_load_profile_with_missing_camera_information(
+    tmp_path: Path, missing_field: str
+) -> None:
+    path = tmp_path / "default.json"
+
+    data = {
+        "camera_identifier": "test-camera",
+        "camera_name": "Test Camera",
+        "monitors": [],
+    }
+
+    del data[missing_field]
+
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="--recalibrate"):
+        load_profile(path)

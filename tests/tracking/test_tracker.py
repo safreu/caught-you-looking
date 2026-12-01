@@ -74,7 +74,9 @@ def test_invalid_window_size(
         MonitorTracker(calibrations, window_size=window_size)
 
 
-@pytest.mark.parametrize("dwell_time", [-0.1, -1.0])
+@pytest.mark.parametrize(
+    "dwell_time", [-0.1, -1.0, float("nan"), float("inf"), float("-inf")]
+)
 def test_invalid_dwell_time(
     calibrations: list[MonitorCalibration],
     dwell_time: float,

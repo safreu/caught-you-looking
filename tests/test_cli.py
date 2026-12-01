@@ -2,9 +2,14 @@ from argparse import ArgumentTypeError
 
 import pytest
 
-from caught_you_looking.cli import validate_socket_timeout
 from caught_you_looking.validation import (
+    validate_camera,
+    validate_fps,
     validate_profile_name,
+    validate_duration,
+    validate_dwell_time,
+    validate_window_size,
+    validate_socket_timeout,
 )
 
 
@@ -83,3 +88,108 @@ def test_valid_profile_name(name: str) -> None:
 def test_invalid_profile_name(name: str) -> None:
     with pytest.raises(ValueError):
         validate_profile_name(name)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("0", 0),
+        ("1", 1),
+        ("2", 2),
+        ("10", 10),
+    ],
+)
+def test_validate_camera_valid(value: str, expected: int) -> None:
+    assert validate_camera(value) == expected
+
+
+@pytest.mark.parametrize("value", ["-1", "-10"])
+def test_validate_camera_negative(value: str) -> None:
+    with pytest.raises(ArgumentTypeError):
+        validate_camera(value)
+
+
+@pytest.mark.parametrize("value", ["abc", "", "1.5"])
+def test_validate_camera_invalid(value: str) -> None:
+    with pytest.raises(ValueError):
+        validate_camera(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("1", 1),
+        ("10", 10),
+        ("15", 15),
+        ("30", 30),
+        ("60", 60),
+    ],
+)
+def test_validate_fps_valid(value: str, expected: int) -> None:
+    assert validate_fps(value) == expected
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "-30"])
+def test_validate_fps_nonpositive(value: str) -> None:
+    with pytest.raises(ArgumentTypeError):
+        validate_fps(value)
+
+
+@pytest.mark.parametrize("value", ["abc", "", "15.5"])
+def test_validate_fps_invalid(value: str) -> None:
+    with pytest.raises(ValueError):
+        validate_fps(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("1", 1),
+        ("5", 5),
+        ("10", 10),
+        ("100", 100),
+    ],
+)
+def test_validate_window_size_valid(value: str, expected: int) -> None:
+    assert validate_window_size(value) == expected
+
+
+@pytest.mark.parametrize("value", ["0", "-1", "-10"])
+def test_validate_window_size_nonpositive(value: str) -> None:
+    with pytest.raises(ArgumentTypeError):
+        validate_window_size(value)
+
+
+@pytest.mark.parametrize("value", ["abc", "", "1.5"])
+def test_validate_window_size_invalid(value: str) -> None:
+    with pytest.raises(ValueError):
+        validate_window_size(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("0", 0.0),
+        ("0.1", 0.1),
+        ("0.6", 0.6),
+        ("1", 1.0),
+        ("5.5", 5.5),
+    ],
+)
+def test_validate_dwell_time_valid(value: str, expected: float) -> None:
+    assert validate_dwell_time(value) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["-0.1", "-1", "nan", "inf", "-inf"],
+)
+def test_validate_dwell_time_invalid_range(value: str) -> None:
+    with pytest.raises(ArgumentTypeError):
+        validate_dwell_time(value)
+
+
+@pytest.mark.parametrize("value", ["abc", "", "1.2.3"])
+def test_validate_dwell_time_invalid(value: str) -> None:
+    with pytest.raises(ValueError):
+        validate_dwell_time(value)
