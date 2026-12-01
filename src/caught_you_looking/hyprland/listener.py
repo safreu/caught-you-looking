@@ -1,3 +1,4 @@
+import logging
 import os
 import socket
 from pathlib import Path
@@ -7,6 +8,8 @@ from types import TracebackType
 from typing import Self
 
 from .events import parse_focused_monitor_event
+
+logger = logging.getLogger(__name__)
 
 
 class HyprlandEventListener:
@@ -40,10 +43,15 @@ class HyprlandEventListener:
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
                 connection.settimeout(self._socket_timeout)
-                connection.connect(str(get_event_socket_path()))
+
+                socket_path = str(get_event_socket_path())
+                logger.debug("Connecting to Hyprland event socket: %s", socket_path)
+
+                connection.connect(socket_path)
 
                 connection.settimeout(0.5)
 
+                logger.debug("Connected to Hyprland event socket.")
                 self._ready_event.set()
 
                 buffer = b""
@@ -67,6 +75,7 @@ class HyprlandEventListener:
                         monitor = parse_focused_monitor_event(line.decode("utf-8"))
 
                         if monitor is not None:
+                            logger.debug("Received monitor focus event: %s", monitor)
                             self._events.put(monitor)
 
         except Exception as e:  # noqa: BLE001
@@ -95,6 +104,7 @@ class HyprlandEventListener:
                 self.raise_if_failed()
 
                 raise TimeoutError("Couldn't connect to the Hyprland socket in time")
+            logger.debug("Hyprland event listener started.")
 
         except BaseException:
             self.stop()
@@ -105,6 +115,7 @@ class HyprlandEventListener:
 
         if self._thread is not None:
             self._thread.join()
+            logger.debug("Hyprland event listener stopped.")
 
     def raise_if_failed(self) -> None:
         try:

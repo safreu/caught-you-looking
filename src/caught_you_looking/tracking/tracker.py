@@ -18,6 +18,7 @@ class MonitorTracker:
         if not calibrations:
             raise ValueError("At least one calibrations is required")
 
+        # TODO: Move the validation of `window_size` and `dwell_time` into validate as their are from arguments passed via cli
         if window_size < 1:
             raise ValueError("Window size must be positive")
 

@@ -68,6 +68,14 @@ def parse_args() -> argparse.Namespace:
         help="Target camera frame rate",
     )
 
+    parser.add_argument(
+        "--log-level",
+        type=str.upper,
+        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        default="INFO",
+        help="Minimum logging level",
+    )
+
     # TODO: Camera should be configurabel, so a validation is needed and probably a list_camera() to check which one to select
 
     return parser.parse_args()

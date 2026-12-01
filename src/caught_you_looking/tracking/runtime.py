@@ -1,3 +1,5 @@
+import logging
+
 import cv2
 from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
 
@@ -6,6 +8,8 @@ from caught_you_looking.hyprland.listener import HyprlandEventListener
 from caught_you_looking.vision.detection import detect_head_pose
 
 from .tracker import MonitorTracker
+
+logger = logging.getLogger(__name__)
 
 
 def run_tracking(
@@ -31,12 +35,13 @@ def run_tracking(
 
             if monitor is not None:
                 tracker.sync_focus(monitor)
+                logger.debug("Synchronized monitor focus to '%s'.", monitor)
 
             selected = tracker.update(pose)
 
             if selected is not None:
                 focus_monitor(selected)
-                print(f"Selected monitor: {selected}")
+                logger.debug("Switched focus to monitor '%s'.", selected)
 
             if preview and cv2.waitKey(1) & 0xFF == ord("q"):
                 break

@@ -1,3 +1,4 @@
+import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -9,6 +10,8 @@ if TYPE_CHECKING:
     from .calibration import MonitorCalibration
 
 from caught_you_looking.paths import get_calibration_path, get_calibrations_dir
+
+logger = logging.getLogger(__name__)
 
 
 def resolve_calibrations(
@@ -24,11 +27,14 @@ def resolve_calibrations(
     from .persistence import load_calibrations, save_calibrations
 
     calibration_path = get_calibration_path(profile)
+    logger.debug("Calibration path: %s", calibration_path)
 
     if recalibrate or not calibration_path.is_file():
+        logger.info("Calibrating profile '%s'.", profile)
         calibrations = calibrate_monitors(monitors, camera, landmarker, duration)
 
         save_calibrations(calibration_path, calibrations)
+        logger.info("Calibration complete. Profile '%s' saved.", profile)
 
         return calibrations
 
@@ -40,6 +46,7 @@ def resolve_calibrations(
             "Select another profile or use `--recalibrate`."
         )
 
+    logger.info("Loaded calibration profile '%s'.", profile)
     return calibrations
 
 
