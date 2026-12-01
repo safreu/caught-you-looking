@@ -2,21 +2,38 @@ import logging
 from argparse import Namespace
 
 from caught_you_looking.cli import parse_args
+from caught_you_looking.vision.camera import resolve_camera
 
 logger = logging.getLogger(__name__)
 
 
-# TODO: Implement logging instead of just printing
 # TODO: Look into gaze tracking as sometimes just head position is not enough
-def main() -> None:
+def main() -> int:
+
     args = parse_args()
     configure_logging(args.log_level)
 
-    if args.list_profiles:
-        print_profiles()
-        return
+    try:
+        if args.list_profiles:
+            print_profiles()
+            return 0
 
-    run(args)
+        if args.list_cameras:
+            print_cameras()
+            return 0
+
+        run(args)
+
+    except KeyboardInterrupt:
+        logger.info("Tracking interrupted by user.")
+        return 0
+
+    except Exception as e:
+        logger.error("%s", e)
+        logger.debug("Exception details:", exc_info=True)
+        return 1
+
+    return 0
 
 
 def run(args: Namespace) -> None:
@@ -28,8 +45,12 @@ def run(args: Namespace) -> None:
     from caught_you_looking.vision.camera import open_camera
     from caught_you_looking.vision.detection import create_landmarker
 
+    device = resolve_camera(args.camera)
+    logger.info("Using camera '%s' (%s).", device.name, device.path)
+    logger.debug("Camera identifier: %s", device.identifier)
+
     with (
-        open_camera(fps=args.fps) as camera,
+        open_camera(device.index, args.fps) as camera,
         create_landmarker() as landmarker,
     ):
         monitors = get_monitors()
@@ -70,6 +91,19 @@ def print_profiles() -> None:
         print(*profiles, sep="\n")
 
 
+def print_cameras() -> None:
+    from caught_you_looking.vision.camera import discover_cameras
+
+    cameras = discover_cameras()
+
+    if not cameras:
+        print("No available cameras.")
+        return
+
+    for camera in cameras:
+        print(f"{camera.index}: {camera.name} ({camera.path})")
+
+
 def configure_logging(level: str) -> None:
     logging.basicConfig(
         level=level,
@@ -79,4 +113,4 @@ def configure_logging(level: str) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -68,7 +68,6 @@ Or using pipx:
 
 ```sh
 pipx upgrade caught-you-looking
-
 ```
 
 ## Usage
@@ -158,6 +157,24 @@ For a complete overview of available arguments:
 ```sh
 cyl --help
 ```
+
+### Logging
+
+By default, CYL displays informational messages and warnings. The logging verbosity can be configured using `--log-level`.
+
+Enable detailed diagnostic output:
+
+```bash
+cyl --log-level DEBUG
+```
+
+Display only warnings and errors:
+
+```bash
+cyl --log-level WARNING
+```
+
+Supported logging levels are `DEBUG`, `INFO`, `WARNING`, `ERROR`, and `CRITICAL`.
 
 ## How it works
 

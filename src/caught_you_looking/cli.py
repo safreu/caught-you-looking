@@ -1,6 +1,7 @@
 import argparse
 
 from caught_you_looking.validation import (
+    validate_camera,
     validate_fps,
     validate_profile_name,
     validate_socket_timeout,
@@ -74,6 +75,19 @@ def parse_args() -> argparse.Namespace:
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
         default="INFO",
         help="Minimum logging level",
+    )
+
+    parser.add_argument(
+        "--camera",
+        type=validate_camera,
+        default=0,
+        help="Camera device index",
+    )
+
+    parser.add_argument(
+        "--list-cameras",
+        action="store_true",
+        help="List available camera devices",
     )
 
     # TODO: Camera should be configurabel, so a validation is needed and probably a list_camera() to check which one to select

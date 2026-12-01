@@ -27,3 +27,12 @@ def validate_fps(value: str) -> int:
         raise ArgumentTypeError("Fps must be positive")
 
     return fps
+
+
+def validate_camera(value: str) -> int:
+    camera = int(value)
+
+    if camera < 0:
+        raise ArgumentTypeError("Camera index must be positive")
+
+    return camera

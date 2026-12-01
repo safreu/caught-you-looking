@@ -24,7 +24,7 @@ def run_tracking(
             sucess, bgr_frame = camera.read()
 
             if not sucess:
-                break
+                raise RuntimeError("Failed to read frame from camera")
 
             if preview:
                 cv2.imshow("HeadFocus", bgr_frame)
@@ -46,4 +46,5 @@ def run_tracking(
             if preview and cv2.waitKey(1) & 0xFF == ord("q"):
                 break
     finally:
-        cv2.destroyAllWindows()
+        if preview:
+            cv2.destroyAllWindows()
