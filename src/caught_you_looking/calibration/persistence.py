@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from caught_you_looking.calibration.profile import CalibrationProfile
+from caught_you_looking.calibration.types import CalibrationProfile
 from caught_you_looking.vision.headpose import HeadPose
 
 from .calibration import MonitorCalibration

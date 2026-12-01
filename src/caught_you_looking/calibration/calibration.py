@@ -1,48 +1,38 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
 
 import cv2
 from mediapipe.tasks.python.vision.face_landmarker import (
     FaceLandmarker,
 )
 
+from caught_you_looking.calibration.types import MonitorCalibration
 from caught_you_looking.vision.detection import collect_samples
 from caught_you_looking.vision.headpose import HeadPose
 
 logger = logging.getLogger(__name__)
 
 
-@dataclass
-class MonitorCalibration:
-    name: str
-    pose: HeadPose
+def calibrate_monitor(
+    name: str,
+    camera: cv2.VideoCapture,
+    landmarker: FaceLandmarker,
+    duration: float = 2.0,
+) -> MonitorCalibration:
+    input(f"Look at the center of your monitor {name} and press Enter")
 
-    @classmethod
-    def calibrate(
-        cls,
-        name: str,
-        camera: cv2.VideoCapture,
-        landmarker: FaceLandmarker,
-        duration: float = 2.0,
-    ) -> MonitorCalibration:
-        input(f"Look at the center of your monitor {name} and press Enter")
+    poses = collect_samples(camera, landmarker, duration)
+    logger.debug(
+        "Collected %d samples for monitor '%s'.",
+        len(poses),
+        name,
+    )
 
-        poses = collect_samples(camera, landmarker, duration)
-        logger.debug(
-            "Collected %d samples for monitor '%s'.",
-            len(poses),
-            name,
-        )
+    pose = HeadPose.average_pose(poses)
+    logger.debug("Calibrated monitor '%s': %s", name, pose)
 
-        pose = HeadPose.average_pose(poses)
-        logger.debug("Calibrated monitor '%s': %s", name, pose)
-
-        return cls(name, pose)
-
-    def __str__(self) -> str:
-        return f"Name: {self.name}, Pose: {self.pose}"
+    return MonitorCalibration(name, pose)
 
 
 def find_closest_monitor(
@@ -62,7 +52,4 @@ def calibrate_monitors(
     landmarker: FaceLandmarker,
     duration: float = 2.0,
 ) -> list[MonitorCalibration]:
-    return [
-        MonitorCalibration.calibrate(name, camera, landmarker, duration)
-        for name in monitors
-    ]
+    return [calibrate_monitor(name, camera, landmarker, duration) for name in monitors]

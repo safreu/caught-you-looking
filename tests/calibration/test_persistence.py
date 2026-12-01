@@ -3,9 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from caught_you_looking.calibration.calibration import MonitorCalibration
 from caught_you_looking.calibration.persistence import load_profile, save_profile
-from caught_you_looking.calibration.profile import CalibrationProfile
+from caught_you_looking.calibration.types import CalibrationProfile, MonitorCalibration
 from caught_you_looking.vision.headpose import HeadPose
 
 

@@ -4,12 +4,12 @@ import pytest
 
 from caught_you_looking.validation import (
     validate_camera,
-    validate_fps,
-    validate_profile_name,
     validate_duration,
     validate_dwell_time,
-    validate_window_size,
+    validate_fps,
+    validate_profile_name,
     validate_socket_timeout,
+    validate_window_size,
 )
 
 
@@ -193,3 +193,31 @@ def test_validate_dwell_time_invalid_range(value: str) -> None:
 def test_validate_dwell_time_invalid(value: str) -> None:
     with pytest.raises(ValueError):
         validate_dwell_time(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("0.1", 0.1),
+        ("1", 1.0),
+        ("2", 2.0),
+        ("5.5", 5.5),
+    ],
+)
+def test_validate_duration_valid(value: str, expected: float) -> None:
+    assert validate_duration(value) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["0", "-0.1", "-1", "nan", "inf", "-inf"],
+)
+def test_validate_duration_invalid_range(value: str) -> None:
+    with pytest.raises(ArgumentTypeError):
+        validate_duration(value)
+
+
+@pytest.mark.parametrize("value", ["abc", "", "1.2.3"])
+def test_validate_duration_invalid(value: str) -> None:
+    with pytest.raises(ValueError):
+        validate_duration(value)

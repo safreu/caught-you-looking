@@ -7,8 +7,7 @@ if TYPE_CHECKING:
 
     from caught_you_looking.vision.camera import CameraDevice
 
-    from .calibration import MonitorCalibration
-    from .profile import CalibrationProfile
+    from .types import CalibrationProfile, MonitorCalibration
 
 from caught_you_looking.paths import get_calibration_path, get_calibrations_dir
 
@@ -27,7 +26,7 @@ def resolve_profile(
 ) -> CalibrationProfile:
     from .calibration import calibrate_monitors
     from .persistence import load_profile, save_profile
-    from .profile import CalibrationProfile
+    from .types import CalibrationProfile
 
     calibration_path = get_calibration_path(profile)
     logger.debug("Calibration path: %s", calibration_path)

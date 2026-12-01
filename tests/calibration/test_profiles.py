@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from caught_you_looking.calibration.profile import CalibrationProfile
 from caught_you_looking.calibration.profiles import camera_matches
+from caught_you_looking.calibration.types import CalibrationProfile
 from caught_you_looking.vision.camera import CameraDevice
 
 
