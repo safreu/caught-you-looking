@@ -87,7 +87,10 @@ def require_number(value: Any) -> float:
     if type(value) not in (int, float):
         raise ValueError(f"Expected a number, got {type(value).__name__}.")
 
-    return float(value)
+    try:
+        return float(value)
+    except OverflowError as exc:
+        raise ValueError("Number is outside the representable float range.") from exc
 
 
 def flatten_config(

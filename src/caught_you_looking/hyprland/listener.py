@@ -13,6 +13,19 @@ logger = logging.getLogger(__name__)
 
 
 class HyprlandEventListener:
+    """Listen for Hyprland events in a background thread.
+
+    The listener is single-use once its background thread has
+    successfully started. A stopped listener cannot be restarted.
+
+    Calling stop() before start() or multiple times is safe.
+    Thread construction or startup failures allow another
+    startup attempt.
+
+    Lifecycle methods must be called sequentially by the
+    controlling thread.
+    """
+
     _SHUTDOWN_TIMEOUT = 3.0
 
     def __init__(self, socket_timeout: float) -> None:
@@ -101,13 +114,16 @@ class HyprlandEventListener:
             return monitor
 
     def start(self) -> None:
+        """Start the listener and wait for the socket connection."""
+
         if self._thread is not None:
             raise RuntimeError("Event listener has already been started")
 
-        self._thread = Thread(
+        thread = Thread(
             target=self._listen, name="hyprland-event-listener", daemon=True
         )
-        self._thread.start()
+        thread.start()
+        self._thread = thread
 
         try:
             if not self._startup_event.wait(timeout=self._socket_timeout + 1.0):
@@ -128,10 +144,12 @@ class HyprlandEventListener:
             raise
 
     def stop(self) -> None:
-        self._stop_event.set()
+        """Request shutdown and wait for the background thread to terminate."""
 
         if self._thread is None:
             return
+
+        self._stop_event.set()
 
         self._thread.join(timeout=self._SHUTDOWN_TIMEOUT)
 

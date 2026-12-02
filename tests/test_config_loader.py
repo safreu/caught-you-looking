@@ -604,3 +604,51 @@ def test_resolve_config_does_not_modify_file(
     resolve_config(path, {"fps": 60})
 
     assert path.read_text(encoding="utf-8") == content
+
+
+@pytest.mark.parametrize(
+    ("section", "setting"),
+    [
+        ("tracking", "dwell_time"),
+        ("calibration", "duration"),
+        ("hyprland", "socket_timeout"),
+    ],
+)
+@pytest.mark.parametrize("value", [10**400, -(10**400)])
+def test_map_config_rejects_numeric_overflow(
+    section: str,
+    setting: str,
+    value: int,
+) -> None:
+    data = {
+        section: {
+            setting: value,
+        },
+    }
+
+    with pytest.raises(ValueError) as exc_info:
+        map_config(data)
+
+    message = str(exc_info.value)
+
+    assert f"Invalid configuration setting '{section}.{setting}'" in message
+    assert "Number is outside the representable float range." in message
+
+
+def test_resolve_config_rejects_numeric_overflow(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "config.toml"
+
+    path.write_text(
+        f"[tracking]\ndwell_time = {10**400}\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError) as exc_info:
+        resolve_config(path, {})
+
+    message = str(exc_info.value)
+
+    assert "Invalid configuration setting 'tracking.dwell_time'" in message
+    assert "Number is outside the representable float range." in message

@@ -54,7 +54,6 @@ class MonitorTracker:
         if closest != self.candidate_monitor:
             self.candidate_monitor = closest
             self.candidate_since = now
-            return None
 
         if now - self.candidate_since < self.dwell_time:
             return None

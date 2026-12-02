@@ -341,3 +341,74 @@ def test_missing_pose_clears_sample_window(
     clock.advance(0.7)
 
     assert tracker.update(LEFT) == "LEFT"
+
+
+def test_zero_dwell_time_selects_monitor_immediately() -> None:
+    pose = HeadPose(pitch=0.0, yaw=0.0, roll=0.0)
+
+    tracker = MonitorTracker(
+        calibrations=[
+            MonitorCalibration(name="DP-1", pose=pose),
+        ],
+        window_size=1,
+        dwell_time=0.0,
+    )
+
+    assert tracker.update(pose) == "DP-1"
+
+
+def test_zero_dwell_time_switches_monitors_immediately() -> None:
+    left = HeadPose(pitch=0.0, yaw=30.0, roll=0.0)
+    right = HeadPose(pitch=0.0, yaw=-30.0, roll=0.0)
+
+    tracker = MonitorTracker(
+        calibrations=[
+            MonitorCalibration(name="DP-1", pose=left),
+            MonitorCalibration(name="DP-2", pose=right),
+        ],
+        window_size=1,
+        dwell_time=0.0,
+    )
+
+    assert tracker.update(left) == "DP-1"
+    assert tracker.update(right) == "DP-2"
+    assert tracker.update(left) == "DP-1"
+
+
+def test_zero_dwell_time_does_not_repeat_selection() -> None:
+    pose = HeadPose(pitch=0.0, yaw=0.0, roll=0.0)
+
+    tracker = MonitorTracker(
+        calibrations=[
+            MonitorCalibration(name="DP-1", pose=pose),
+        ],
+        window_size=1,
+        dwell_time=0.0,
+    )
+
+    assert tracker.update(pose) == "DP-1"
+    assert tracker.update(pose) is None
+    assert tracker.update(pose) is None
+
+
+def test_zero_dwell_time_respects_synchronized_focus() -> None:
+    left = HeadPose(pitch=0.0, yaw=30.0, roll=0.0)
+    right = HeadPose(pitch=0.0, yaw=-30.0, roll=0.0)
+
+    tracker = MonitorTracker(
+        calibrations=[
+            MonitorCalibration(name="DP-1", pose=left),
+            MonitorCalibration(name="DP-2", pose=right),
+        ],
+        window_size=1,
+        dwell_time=0.0,
+    )
+
+    tracker.sync_focus("DP-1")
+
+    assert tracker.update(left) is None
+    assert tracker.update(right) == "DP-2"
+
+    tracker.sync_focus("DP-1")
+
+    assert tracker.update(right) == "DP-2"
