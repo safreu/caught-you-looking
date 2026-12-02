@@ -4,11 +4,11 @@ from unittest.mock import Mock
 import pytest
 
 import caught_you_looking.calibration.profiles as profiles_module
+from caught_you_looking.calibration.persistence import save_profile
+from caught_you_looking.calibration.profiles import load_existing_profile
 from caught_you_looking.calibration.types import CalibrationProfile, MonitorCalibration
 from caught_you_looking.vision.discovery import CameraDevice
 from caught_you_looking.vision.headpose import HeadPose
-from caught_you_looking.calibration.persistence import save_profile
-from caught_you_looking.calibration.profiles import load_existing_profile
 
 
 @pytest.fixture
