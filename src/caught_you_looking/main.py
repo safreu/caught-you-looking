@@ -1,40 +1,53 @@
 import logging
 
-from .cli import config_from_args, parse_args
+from caught_you_looking.cli import config_overrides_from_args, parse_args
+from caught_you_looking.config import DEFAULT_LOG_LEVEL
+from caught_you_looking.config_loader import resolve_config
+from caught_you_looking.paths import get_config_path
 
 logger = logging.getLogger(__name__)
 
 
-# TODO: Look into gaze tracking as sometimes just head position is not enough
 def main() -> int:
-
     args = parse_args()
-    configure_logging(args.log_level)
 
     try:
-        if args.list_profiles:
-            from .cli import print_profiles
+        if args.list_profiles or args.list_cameras:
+            configure_logging(getattr(args, "log_level", DEFAULT_LOG_LEVEL))
 
-            print_profiles()
+            if args.list_profiles:
+                from .cli import print_profiles
+
+                print_profiles()
+            else:
+                from .cli import print_cameras
+
+                print_cameras()
+
             return 0
 
-        if args.list_cameras:
-            from .cli import print_cameras
+        try:
+            config = resolve_config(
+                get_config_path(),
+                config_overrides_from_args(args),
+            )
+        except Exception as exc:  # noqa: BLE001
+            configure_logging(DEFAULT_LOG_LEVEL)
+            logger.error("Failed to load configuration: %s", exc)
+            return 1
 
-            print_cameras()
-            return 0
+        configure_logging(config.log_level)
 
         from .application import run
 
-        config = config_from_args(args)
         run(config)
 
     except KeyboardInterrupt:
-        logger.info("Tracking interrupted by user.")
+        logger.info("Interrupted by user.")
         return 0
 
-    except Exception as e:
-        logger.error("%s", e)
+    except Exception as exc:
+        logger.error("%s", exc)
         logger.debug("Exception details:", exc_info=True)
         return 1
 

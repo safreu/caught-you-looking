@@ -1,10 +1,13 @@
 import argparse
+from dataclasses import fields
+from typing import Any
 
 from caught_you_looking.validation import (
     validate_camera,
     validate_duration,
     validate_dwell_time,
     validate_fps,
+    validate_log_level,
     validate_profile_name,
     validate_socket_timeout,
     validate_window_size,
@@ -12,31 +15,14 @@ from caught_you_looking.validation import (
 
 from .config import (
     DEFAULT_CAMERA,
-    DEFAULT_DURATION,
-    DEFAULT_DWELL_TIME,
-    DEFAULT_FPS,
-    DEFAULT_LOG_LEVEL,
-    DEFAULT_PREVIEW,
-    DEFAULT_PROFILE,
-    DEFAULT_SOCKET_TIMEOUT,
-    DEFAULT_WINDOW_SIZE,
     AppConfig,
 )
 
 
-def config_from_args(args: argparse.Namespace) -> AppConfig:
-    return AppConfig(
-        profile=args.profile,
-        camera=args.camera,
-        recalibrate=args.recalibrate,
-        duration=args.duration,
-        fps=args.fps,
-        window_size=args.windo_size,
-        dwell_time=args.dwell_time,
-        socket_timeout=args.socket_timeout,
-        preview=args.preview,
-        log_level=args.log_level,
-    )
+def config_overrides_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    config_fields = {field.name for field in fields(AppConfig)}
+
+    return {key: value for key, value in vars(args).items() if key in config_fields}
 
 
 def parse_args() -> argparse.Namespace:
@@ -54,28 +40,28 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--dwell-time",
         type=validate_dwell_time,
-        default=DEFAULT_DWELL_TIME,
+        default=argparse.SUPPRESS,
         help="Required dwell time in seconds",
     )
 
     parser.add_argument(
         "--duration",
         type=validate_duration,
-        default=DEFAULT_DURATION,
+        default=argparse.SUPPRESS,
         help="Required time for monitor calibration",
     )
 
     parser.add_argument(
         "--window-size",
         type=validate_window_size,
-        default=DEFAULT_WINDOW_SIZE,
+        default=argparse.SUPPRESS,
         help="Number of head pose samples used for smoothing",
     )
 
     parser.add_argument(
         "--profile",
         type=validate_profile_name,
-        default=DEFAULT_PROFILE,
+        default=argparse.SUPPRESS,
         help="Calibration profile to use",
     )
 
@@ -88,29 +74,29 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--preview",
         action=argparse.BooleanOptionalAction,
-        default=DEFAULT_PREVIEW,
+        default=argparse.SUPPRESS,
         help="Opens a preview window displaying the captured video",
     )
 
     parser.add_argument(
         "--socket-timeout",
         type=validate_socket_timeout,
-        default=DEFAULT_SOCKET_TIMEOUT,
+        default=argparse.SUPPRESS,
         help="Hyprland socket connection timeout in seconds",
     )
 
     parser.add_argument(
         "--fps",
         type=validate_fps,
-        default=DEFAULT_FPS,
+        default=argparse.SUPPRESS,
         help="Target camera frame rate",
     )
 
     parser.add_argument(
         "--log-level",
-        type=str.upper,
+        type=validate_log_level,
         choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
-        default=DEFAULT_LOG_LEVEL,
+        default=argparse.SUPPRESS,
         help="Minimum logging level",
     )
 
