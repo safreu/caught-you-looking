@@ -21,9 +21,9 @@ class HeadPose:
         from scipy.spatial.transform import Rotation
 
         rotation = Rotation.from_matrix(matrix[:3, :3])
-        pitch, yaw, role = rotation.as_euler("xyz", degrees=True)
+        pitch, yaw, roll = rotation.as_euler("xyz", degrees=True)
 
-        return cls(float(pitch), float(yaw), float(role))
+        return cls(float(pitch), float(yaw), float(roll))
 
     @classmethod
     def average_pose(cls, samples: Sequence[HeadPose]) -> HeadPose:

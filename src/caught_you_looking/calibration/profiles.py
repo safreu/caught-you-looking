@@ -59,7 +59,7 @@ def resolve_profile(
             "Select another camera or profile, or use --recalibrate."
         )
 
-    if not monitors_matches(monitors, calibration_profile.monitors):
+    if not monitors_match(monitors, calibration_profile.monitors):
         raise RuntimeError(
             f"Connected monitors do not match profile `{profile}`. "
             "Select another profile or use `--recalibrate`."
@@ -75,9 +75,7 @@ def list_profiles() -> list[str]:
     return sorted(path.stem for path in directory.glob("*.json") if path.is_file())
 
 
-def monitors_matches(
-    monitors: list[str], calibrations: list[MonitorCalibration]
-) -> bool:
+def monitors_match(monitors: list[str], calibrations: list[MonitorCalibration]) -> bool:
     calibrated = {calibration.name for calibration in calibrations}
     connected = set(monitors)
     return calibrated == connected

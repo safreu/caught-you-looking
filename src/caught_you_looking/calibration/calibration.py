@@ -23,6 +23,13 @@ def calibrate_monitor(
     input(f"Look at the center of your monitor {name} and press Enter")
 
     poses = _collect_samples(camera, landmarker, duration)
+
+    if not poses:
+        raise RuntimeError(
+            f"No head poses detected during calibration of monitor '{name}'. "
+            "Ensure your face is visible to the camera and try again."
+        )
+
     logger.debug(
         "Collected %d samples for monitor '%s'.",
         len(poses),
@@ -51,10 +58,10 @@ def _collect_samples(
     start = time.monotonic()
 
     while time.monotonic() - start < duration:
-        sucess, bgr_frame = camera.read()
+        success, bgr_frame = camera.read()
 
-        if not sucess:
-            break
+        if not success:
+            raise RuntimeError("Failed to read frame during calibration")
 
         pose = detect_head_pose(bgr_frame, landmarker)
 

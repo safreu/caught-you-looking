@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from caught_you_looking.calibration.profiles import camera_matches, monitors_matches
+from caught_you_looking.calibration.profiles import camera_matches, monitors_match
 from caught_you_looking.calibration.types import CalibrationProfile, MonitorCalibration
 from caught_you_looking.vision.discovery import CameraDevice
 from caught_you_looking.vision.headpose import HeadPose
@@ -97,8 +97,8 @@ def test_monitors_match(
     monitors: list[str],
     expected: bool,
 ) -> None:
-    assert monitors_matches(monitors, calibrations) == expected
+    assert monitors_match(monitors, calibrations) == expected
 
 
 def test_monitors_matches_empty() -> None:
-    assert monitors_matches([], [])
+    assert monitors_match([], [])

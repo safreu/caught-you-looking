@@ -24,7 +24,7 @@ def validate_fps(value: str) -> int:
     fps = int(value)
 
     if fps <= 0:
-        raise ArgumentTypeError("Fps must be positive")
+        raise ArgumentTypeError("FPS must be positive")
 
     return fps
 
@@ -60,6 +60,6 @@ def validate_duration(value: str) -> float:
     duration = float(value)
 
     if duration <= 0 or not isfinite(duration):
-        raise ArgumentTypeError("Duration must be positove and finite")
+        raise ArgumentTypeError("Duration must be positive and finite")
 
     return duration

@@ -8,7 +8,7 @@ from caught_you_looking.vision.headpose import HeadPose
 from .selection import find_closest_monitor
 
 if TYPE_CHECKING:
-    from caught_you_looking.calibration.calibration import MonitorCalibration
+    from caught_you_looking.calibration.types import MonitorCalibration
 
 
 class MonitorTracker:
@@ -19,13 +19,13 @@ class MonitorTracker:
         dwell_time: float = 0.3,
     ) -> None:
         if not calibrations:
-            raise ValueError("At least one calibrations is required")
+            raise ValueError("At least one calibration is required")
 
         if window_size <= 0:
             raise ValueError("Window size must be positive")
 
         if dwell_time < 0 or not isfinite(dwell_time):
-            raise ValueError("Dwell time must be finite and non-negativ")
+            raise ValueError("Dwell time must be finite and non-negative")
 
         self.calibrations = calibrations
         self.current_monitor: str | None = None

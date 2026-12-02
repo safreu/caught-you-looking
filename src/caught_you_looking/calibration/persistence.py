@@ -1,20 +1,36 @@
 import json
 from dataclasses import asdict
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-from caught_you_looking.calibration.types import CalibrationProfile
 from caught_you_looking.vision.headpose import HeadPose
 
-from .calibration import MonitorCalibration
+from .types import CalibrationProfile, MonitorCalibration
 
 
 def save_profile(path: Path, profile: CalibrationProfile) -> None:
     data = asdict(profile)
-
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4)
+    temp_path: Path | None = None
+
+    try:
+        with NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as file:
+            temp_path = Path(file.name)
+            json.dump(data, file, indent=4)
+
+        temp_path.replace(path)
+
+    finally:
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
 
 
 def load_profile(path: Path) -> CalibrationProfile:

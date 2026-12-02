@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
+import caught_you_looking.calibration.persistence as persistence_module
 from caught_you_looking.calibration.persistence import load_profile, save_profile
 from caught_you_looking.calibration.types import CalibrationProfile, MonitorCalibration
 from caught_you_looking.vision.headpose import HeadPose
@@ -193,3 +195,57 @@ def test_load_profile_with_missing_camera_information(
 
     with pytest.raises(RuntimeError, match="--recalibrate"):
         load_profile(path)
+
+
+def test_save_profile_removes_temporary_file(
+    tmp_path: Path,
+    profile: CalibrationProfile,
+) -> None:
+    path = tmp_path / "profile.json"
+
+    save_profile(path, profile)
+
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_save_profile_preserves_existing_file_on_failure(
+    tmp_path: Path,
+    profile: CalibrationProfile,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "profile.json"
+
+    save_profile(path, profile)
+    original_content = path.read_bytes()
+
+    monkeypatch.setattr(
+        persistence_module.json,
+        "dump",
+        Mock(side_effect=OSError("Write failed")),
+    )
+
+    with pytest.raises(OSError, match="Write failed"):
+        save_profile(path, profile)
+
+    assert path.read_bytes() == original_content
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_save_profile_cleans_up_after_failed_write(
+    tmp_path: Path,
+    profile: CalibrationProfile,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = tmp_path / "profile.json"
+
+    monkeypatch.setattr(
+        persistence_module.json,
+        "dump",
+        Mock(side_effect=OSError("Write failed")),
+    )
+
+    with pytest.raises(OSError, match="Write failed"):
+        save_profile(path, profile)
+
+    assert not path.exists()
+    assert list(tmp_path.iterdir()) == []

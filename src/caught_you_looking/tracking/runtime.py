@@ -25,9 +25,9 @@ def run_tracking(
 ) -> None:
     try:
         while listener.is_running():
-            sucess, bgr_frame = camera.read()
+            success, bgr_frame = camera.read()
 
-            if not sucess:
+            if not success:
                 raise RuntimeError("Failed to read frame from camera")
 
             if preview:

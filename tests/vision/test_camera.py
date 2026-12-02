@@ -36,7 +36,7 @@ def test_open_camera(capture: Mock) -> None:
 def test_open_camera_uses_selected_device(capture: Mock) -> None:
     with open_camera(2):
         constructor = cast(Mock, camera_module.cv2.VideoCapture)
-        constructor.assert_called_once_with(2)
+        constructor.assert_called_once_with(2, camera_module.cv2.CAP_V4L2)
 
 
 def test_open_camera_configures_fps(capture: Mock) -> None:

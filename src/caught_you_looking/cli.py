@@ -17,6 +17,8 @@ def parse_args() -> argparse.Namespace:
         description="Automatically focuses monitors based on head orientation",
     )
 
+    listing_group = parser.add_mutually_exclusive_group()
+
     parser.add_argument(
         "--recalibrate", action="store_true", help="Force monitor recalibration"
     )
@@ -49,7 +51,7 @@ def parse_args() -> argparse.Namespace:
         help="Calibration profile to use",
     )
 
-    parser.add_argument(
+    listing_group.add_argument(
         "--list-profiles",
         action="store_true",
         help="List available calibration profiles",
@@ -90,7 +92,7 @@ def parse_args() -> argparse.Namespace:
         help="Camera device index",
     )
 
-    parser.add_argument(
+    listing_group.add_argument(
         "--list-cameras",
         action="store_true",
         help="List available camera devices",
