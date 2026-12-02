@@ -88,7 +88,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--camera",
         type=validate_camera,
-        default=0,
+        default=None,
         help="Camera device index",
     )
 

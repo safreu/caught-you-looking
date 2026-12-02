@@ -55,9 +55,7 @@ def discover_cameras() -> list[CameraDevice]:
     return sorted(devices, key=lambda device: device.index)
 
 
-def resolve_camera(index: int) -> CameraDevice:
-    cameras = discover_cameras()
-
+def resolve_camera(cameras: list[CameraDevice], index: int) -> CameraDevice:
     camera = next(
         (camera for camera in cameras if camera.index == index),
         None,
@@ -70,3 +68,9 @@ def resolve_camera(index: int) -> CameraDevice:
         )
 
     return camera
+
+
+def find_camera_by_identifier(
+    cameras: list[CameraDevice], identifier: str
+) -> CameraDevice | None:
+    return next((camera for camera in cameras if camera.identifier == identifier), None)

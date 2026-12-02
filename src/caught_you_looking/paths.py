@@ -20,7 +20,7 @@ def get_model_dir() -> Path:
     return get_data_dir() / "models"
 
 
-def get_calibration_path(profile: str = "default") -> Path:
+def get_calibration_path(profile: str) -> Path:
     return get_calibrations_dir() / f"{profile}.json"
 
 

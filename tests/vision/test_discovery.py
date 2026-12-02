@@ -8,6 +8,7 @@ import caught_you_looking.vision.discovery as discovery_module
 from caught_you_looking.vision.discovery import (
     CameraDevice,
     discover_cameras,
+    find_camera_by_identifier,
     resolve_camera,
     resolve_camera_identifier,
 )
@@ -244,26 +245,52 @@ def available_cameras(
 def test_resolve_first_camera(
     available_cameras: list[CameraDevice],
 ) -> None:
-    assert resolve_camera(0) == available_cameras[0]
+    assert resolve_camera(available_cameras, 0) == available_cameras[0]
 
 
 def test_resolve_second_camera(
     available_cameras: list[CameraDevice],
 ) -> None:
-    assert resolve_camera(2) == available_cameras[1]
+    assert resolve_camera(available_cameras, 2) == available_cameras[1]
 
 
 def test_resolve_unavailable_camera(
     available_cameras: list[CameraDevice],
 ) -> None:
     with pytest.raises(RuntimeError, match="--list-cameras"):
-        resolve_camera(999)
+        resolve_camera(available_cameras, 999)
 
 
-def test_resolve_camera_without_available_devices(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(discovery_module, "discover_cameras", list)
-
+def test_resolve_camera_without_available_devices() -> None:
     with pytest.raises(RuntimeError, match="--list-cameras"):
-        resolve_camera(0)
+        resolve_camera([], 0)
+
+
+def test_find_camera_by_identifier(
+    available_cameras: list[CameraDevice],
+) -> None:
+    expected = available_cameras[1]
+
+    assert (
+        find_camera_by_identifier(
+            available_cameras,
+            expected.identifier,
+        )
+        == expected
+    )
+
+
+def test_find_unknown_camera_identifier(
+    available_cameras: list[CameraDevice],
+) -> None:
+    assert (
+        find_camera_by_identifier(
+            available_cameras,
+            "unknown-camera",
+        )
+        is None
+    )
+
+
+def test_find_camera_identifier_without_devices() -> None:
+    assert find_camera_by_identifier([], "unknown-camera") is None
