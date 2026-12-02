@@ -1,6 +1,6 @@
 [project]
 name = "caught-you-looking"
-version = "0.1.0"
+version = "0.2.0"
 description = "Automatic monitor focusing based on head orientation for Hyprland."
 readme = "README.md"
 authors = [{ name = "Samuel Freundel", email = "samuel.freundel@uni-ulm.de" }]
