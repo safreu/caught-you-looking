@@ -1,13 +1,17 @@
 import logging
+from typing import TYPE_CHECKING
 
 import cv2
-from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
 
 from caught_you_looking.hyprland.commands import focus_monitor
-from caught_you_looking.hyprland.listener import HyprlandEventListener
 from caught_you_looking.vision.detection import detect_head_pose
 
-from .tracker import MonitorTracker
+if TYPE_CHECKING:
+    from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
+
+    from caught_you_looking.hyprland.listener import HyprlandEventListener
+
+    from .tracker import MonitorTracker
 
 logger = logging.getLogger(__name__)
 

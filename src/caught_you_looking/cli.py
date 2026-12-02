@@ -97,3 +97,27 @@ def parse_args() -> argparse.Namespace:
     )
 
     return parser.parse_args()
+
+
+def print_profiles() -> None:
+    from caught_you_looking.calibration.profiles import list_profiles
+
+    profiles = list_profiles()
+
+    if not profiles:
+        print("No available profiles.")
+    else:
+        print(*profiles, sep="\n")
+
+
+def print_cameras() -> None:
+    from caught_you_looking.vision.discovery import discover_cameras
+
+    cameras = discover_cameras()
+
+    if not cameras:
+        print("No available cameras.")
+        return
+
+    for camera in cameras:
+        print(f"{camera.index}: {camera.name} ({camera.path})")

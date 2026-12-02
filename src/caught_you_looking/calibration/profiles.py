@@ -1,15 +1,21 @@
 import logging
 from typing import TYPE_CHECKING
 
+from caught_you_looking.paths import (
+    get_calibration_path,
+    get_calibrations_dir,
+)
+
+from .persistence import load_profile, save_profile
+from .types import CalibrationProfile
+
 if TYPE_CHECKING:
     import cv2
     from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
 
-    from caught_you_looking.vision.camera import CameraDevice
+    from caught_you_looking.vision.discovery import CameraDevice
 
-    from .types import CalibrationProfile, MonitorCalibration
-
-from caught_you_looking.paths import get_calibration_path, get_calibrations_dir
+    from .types import MonitorCalibration
 
 logger = logging.getLogger(__name__)
 
@@ -24,14 +30,12 @@ def resolve_profile(
     recalibrate: bool = False,
     duration: float = 2.0,
 ) -> CalibrationProfile:
-    from .calibration import calibrate_monitors
-    from .persistence import load_profile, save_profile
-    from .types import CalibrationProfile
-
     calibration_path = get_calibration_path(profile)
     logger.debug("Calibration path: %s", calibration_path)
 
     if recalibrate or not calibration_path.is_file():
+        from .calibration import calibrate_monitors
+
         logger.info("Calibrating profile '%s'.", profile)
         calibrations = calibrate_monitors(monitors, camera, landmarker, duration)
 
@@ -55,7 +59,7 @@ def resolve_profile(
             "Select another camera or profile, or use --recalibrate."
         )
 
-    if not calibration_matches(monitors, calibration_profile.monitors):
+    if not monitors_matches(monitors, calibration_profile.monitors):
         raise RuntimeError(
             f"Connected monitors do not match profile `{profile}`. "
             "Select another profile or use `--recalibrate`."
@@ -71,7 +75,7 @@ def list_profiles() -> list[str]:
     return sorted(path.stem for path in directory.glob("*.json") if path.is_file())
 
 
-def calibration_matches(
+def monitors_matches(
     monitors: list[str], calibrations: list[MonitorCalibration]
 ) -> bool:
     calibrated = {calibration.name for calibration in calibrations}

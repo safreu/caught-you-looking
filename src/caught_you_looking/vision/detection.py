@@ -1,8 +1,8 @@
 import time
+from typing import TYPE_CHECKING
 
 import cv2
 import mediapipe as mp
-import numpy as np
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python.vision import RunningMode
 from mediapipe.tasks.python.vision.face_landmarker import (
@@ -13,8 +13,11 @@ from mediapipe.tasks.python.vision.face_landmarker import (
 from .headpose import HeadPose
 from .models import ensure_model
 
+if TYPE_CHECKING:
+    import numpy as np
 
-def create_landmarker():
+
+def create_landmarker() -> FaceLandmarker:
     model_path = ensure_model()
 
     options = FaceLandmarkerOptions(
@@ -31,26 +34,6 @@ def to_mediapipe_image(frame: np.ndarray) -> mp.Image:
     rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
     return mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-
-
-def collect_samples(
-    camera: cv2.VideoCapture, landmarker: FaceLandmarker, duration: float = 2.0
-) -> list[HeadPose]:
-    headposes: list[HeadPose] = []
-    start = time.monotonic()
-
-    while time.monotonic() - start < duration:
-        sucess, bgr_frame = camera.read()
-
-        if not sucess:
-            break
-
-        pose = detect_head_pose(bgr_frame, landmarker)
-
-        if pose is not None:
-            headposes.append(pose)
-
-    return headposes
 
 
 def detect_head_pose(frame: np.ndarray, landmarker: FaceLandmarker) -> HeadPose | None:
