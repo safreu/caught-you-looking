@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from stat import S_ISREG
 from tempfile import NamedTemporaryFile
 from urllib.request import urlretrieve
 
@@ -43,7 +44,14 @@ def download_model(path: Path) -> None:
 def ensure_model() -> Path:
     path = get_model_path()
 
-    if not path.is_file():
+    try:
+        mode = path.stat().st_mode
+
+    except FileNotFoundError:
         download_model(path)
+        return path
+
+    if not S_ISREG(mode):
+        raise RuntimeError(f"Model path '{path}' is not a regular file.")
 
     return path

@@ -6,7 +6,6 @@ from caught_you_looking.calibration.profiles import (
     load_existing_profile,
     validate_profile,
 )
-from caught_you_looking.config import AppConfig
 from caught_you_looking.hyprland.commands import get_focused_monitor, get_monitors
 from caught_you_looking.hyprland.listener import HyprlandEventListener
 from caught_you_looking.tracking.runtime import run_tracking

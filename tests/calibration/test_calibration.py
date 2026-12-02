@@ -66,4 +66,4 @@ def test_calibrate_monitor_camera_failure(
     camera.read.return_value = (False, None)
 
     with pytest.raises(RuntimeError, match="Failed to read frame"):
-        calibrate_monitor("DP-1", camera, landmarker, duration=2.0)
+        calibrate_monitor("DP-1", camera, landmarker, 2.0)

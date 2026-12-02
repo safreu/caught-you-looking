@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -144,5 +145,96 @@ def test_ensure_model_reuses_existing_model(
 
     assert result == model_path
     assert model_path.read_bytes() == b"existing model"
+
+    download.assert_not_called()
+
+
+def test_ensure_model_rejects_directory(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "face_landmarker.task"
+    path.mkdir()
+
+    monkeypatch.setattr(models_module, "get_model_path", lambda: path)
+
+    download = Mock()
+    monkeypatch.setattr(models_module, "download_model", download)
+
+    with pytest.raises(RuntimeError, match="not a regular file"):
+        ensure_model()
+
+    download.assert_not_called()
+
+
+def test_ensure_model_rejects_named_pipe(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "face_landmarker.task"
+    os.mkfifo(path)
+
+    monkeypatch.setattr(models_module, "get_model_path", lambda: path)
+
+    download = Mock()
+    monkeypatch.setattr(models_module, "download_model", download)
+
+    with pytest.raises(RuntimeError, match="not a regular file"):
+        ensure_model()
+
+    download.assert_not_called()
+
+
+def test_ensure_model_accepts_symlink(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "actual_model.task"
+    target.write_bytes(b"model data")
+
+    path = tmp_path / "face_landmarker.task"
+    path.symlink_to(target)
+
+    monkeypatch.setattr(models_module, "get_model_path", lambda: path)
+
+    download = Mock()
+    monkeypatch.setattr(models_module, "download_model", download)
+
+    assert ensure_model() == path
+    download.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "error_type",
+    [
+        PermissionError,
+        NotADirectoryError,
+        OSError,
+    ],
+)
+def test_ensure_model_propagates_filesystem_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    error_type: type[OSError],
+) -> None:
+    path = tmp_path / "face_landmarker.task"
+
+    monkeypatch.setattr(models_module, "get_model_path", lambda: path)
+
+    download = Mock()
+    monkeypatch.setattr(models_module, "download_model", download)
+
+    original_stat = Path.stat
+
+    def fail_stat(self: Path, *, follow_symlinks: bool = True):
+        if self == path:
+            raise error_type("Filesystem error")
+
+        return original_stat(self, follow_symlinks=follow_symlinks)
+
+    monkeypatch.setattr(Path, "stat", fail_stat)
+
+    with pytest.raises(error_type, match="Filesystem error"):
+        ensure_model()
 
     download.assert_not_called()

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -124,19 +125,24 @@ def test_monitors_matches_empty() -> None:
 
 
 def test_load_missing_profile(profile_path: Path) -> None:
-    assert load_existing_profile("default") is None
+    assert load_existing_profile("default", recalibrate=False) is None
 
 
 def test_load_existing_profile(profile_path: Path) -> None:
     profile = CalibrationProfile(
         camera_identifier="test-camera",
         camera_name="Test Camera",
-        monitors=[],
+        monitors=[
+            MonitorCalibration(
+                name="DP-1",
+                pose=HeadPose(pitch=10.0, yaw=20.0, roll=0.0),
+            ),
+        ],
     )
 
     save_profile(profile_path, profile)
 
-    assert load_existing_profile("default") == profile
+    assert load_existing_profile("default", recalibrate=False) == profile
 
 
 def test_load_existing_profile_during_recalibration(
@@ -145,7 +151,12 @@ def test_load_existing_profile_during_recalibration(
     profile = CalibrationProfile(
         camera_identifier="test-camera",
         camera_name="Test Camera",
-        monitors=[],
+        monitors=[
+            MonitorCalibration(
+                name="DP-1",
+                pose=HeadPose(pitch=10.0, yaw=20.0, roll=0.0),
+            ),
+        ],
     )
 
     save_profile(profile_path, profile)
@@ -157,7 +168,7 @@ def test_load_corrupted_profile(profile_path: Path) -> None:
     profile_path.write_text("invalid json", encoding="utf-8")
 
     with pytest.raises(ValueError):
-        load_existing_profile("default")
+        load_existing_profile("default", recalibrate=False)
 
 
 def test_recalibrate_corrupted_profile(
@@ -193,3 +204,130 @@ def test_recalibration_does_not_ignore_permission_errors(
 
     with pytest.raises(PermissionError):
         load_existing_profile("default", recalibrate=True)
+
+
+@pytest.mark.parametrize(
+    ("monitors", "expected_error"),
+    [
+        ([], ValueError),
+        (None, TypeError),
+        ([{}], KeyError),
+        (
+            [
+                {
+                    "name": "",
+                    "pose": {
+                        "pitch": 10.0,
+                        "yaw": 20.0,
+                        "roll": 0.0,
+                    },
+                },
+            ],
+            ValueError,
+        ),
+        (
+            [
+                {
+                    "name": "DP-1",
+                    "pose": {
+                        "pitch": True,
+                        "yaw": 20.0,
+                        "roll": 0.0,
+                    },
+                },
+            ],
+            TypeError,
+        ),
+    ],
+)
+@pytest.mark.parametrize("recalibrate", [False, True])
+def test_load_existing_invalid_profile(
+    profile_path: Path,
+    monitors: object,
+    expected_error: type[Exception],
+    recalibrate: bool,
+) -> None:
+    data = {
+        "camera_identifier": "test-camera",
+        "camera_name": "Test Camera",
+        "monitors": monitors,
+    }
+
+    profile_path.write_text(
+        json.dumps(data),
+        encoding="utf-8",
+    )
+
+    if recalibrate:
+        assert load_existing_profile("default", recalibrate=True) is None
+    else:
+        with pytest.raises(expected_error):
+            load_existing_profile("default", recalibrate=False)
+
+
+def test_recalibration_preserves_invalid_profile(
+    profile_path: Path,
+) -> None:
+    data = {
+        "camera_identifier": "test-camera",
+        "camera_name": "Test Camera",
+        "monitors": [],
+    }
+
+    original_content = json.dumps(data)
+
+    profile_path.write_text(
+        original_content,
+        encoding="utf-8",
+    )
+
+    assert load_existing_profile("default", recalibrate=True) is None
+
+    assert profile_path.read_text(encoding="utf-8") == original_content
+
+
+@pytest.mark.parametrize("recalibrate", [False, True])
+def test_load_existing_profile_rejects_directory(
+    profile_path: Path,
+    recalibrate: bool,
+) -> None:
+    profile_path.mkdir()
+
+    with pytest.raises(IsADirectoryError):
+        load_existing_profile("default", recalibrate=recalibrate)
+
+
+@pytest.mark.parametrize(
+    "error_type",
+    [
+        PermissionError,
+        NotADirectoryError,
+        OSError,
+    ],
+)
+@pytest.mark.parametrize("recalibrate", [False, True])
+def test_load_existing_profile_propagates_filesystem_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    profile_path: Path,
+    error_type: type[OSError],
+    recalibrate: bool,
+) -> None:
+    def fail_load(path: Path) -> CalibrationProfile:
+        raise error_type("Filesystem error")
+
+    monkeypatch.setattr(
+        profiles_module,
+        "load_profile",
+        fail_load,
+    )
+
+    with pytest.raises(error_type, match="Filesystem error"):
+        load_existing_profile("default", recalibrate=recalibrate)
+
+
+def test_load_missing_profile_during_recalibration(
+    profile_path: Path,
+) -> None:
+    assert load_existing_profile("default", recalibrate=True) is None
+
+    assert not profile_path.exists()

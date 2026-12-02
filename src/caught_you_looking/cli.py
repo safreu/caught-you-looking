@@ -3,6 +3,7 @@ from dataclasses import fields
 from typing import Any
 
 from caught_you_looking.validation import (
+    LOG_LEVELS,
     validate_camera,
     validate_duration,
     validate_dwell_time,
@@ -15,6 +16,7 @@ from caught_you_looking.validation import (
 
 from .config import (
     DEFAULT_CAMERA,
+    DEFAULT_RECALIBRATE,
     AppConfig,
 )
 
@@ -34,7 +36,10 @@ def parse_args() -> argparse.Namespace:
     listing_group = parser.add_mutually_exclusive_group()
 
     parser.add_argument(
-        "--recalibrate", action="store_true", help="Force monitor recalibration"
+        "--recalibrate",
+        action="store_true",
+        default=DEFAULT_RECALIBRATE,
+        help="Force monitor recalibration",
     )
 
     parser.add_argument(
@@ -95,7 +100,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--log-level",
         type=validate_log_level,
-        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
+        choices=LOG_LEVELS,
         default=argparse.SUPPRESS,
         help="Minimum logging level",
     )

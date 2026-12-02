@@ -3,13 +3,12 @@ from pathlib import Path
 
 
 def get_data_dir() -> Path:
-    fallback = Path.home() / ".local" / "share"
     xdg_data = os.environ.get("XDG_DATA_HOME")
 
     if xdg_data and Path(xdg_data).is_absolute():
         return Path(xdg_data) / "cyl"
 
-    return fallback / "cyl"
+    return Path.home() / ".local" / "share" / "cyl"
 
 
 def get_calibrations_dir() -> Path:

@@ -20,34 +20,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def resolve_profile(
-    profile: str,
-    monitors: list[str],
-    device: CameraDevice,
-    camera: cv2.VideoCapture,
-    landmarker: FaceLandmarker,
-    *,
-    recalibrate: bool,
-    duration: float,
-) -> CalibrationProfile:
-    existing = None if recalibrate else load_existing_profile(profile)
-
-    if existing is None:
-        return create_profile(
-            profile,
-            monitors,
-            device,
-            camera,
-            landmarker,
-            duration,
-        )
-
-    validate_profile(profile, existing, device, monitors)
-
-    logger.info("Loaded calibration profile '%s'.", profile)
-    return existing
-
-
 def list_profiles() -> list[str]:
     directory = get_calibrations_dir()
 
@@ -67,17 +39,16 @@ def camera_matches(device: CameraDevice, profile: CalibrationProfile) -> bool:
 def load_existing_profile(
     name: str,
     *,
-    recalibrate: bool = False,
+    recalibrate: bool,
 ) -> CalibrationProfile | None:
     path = get_calibration_path(name)
 
     logger.debug("Calibration path: %s", path)
 
-    if not path.is_file():
-        return None
-
     try:
         return load_profile(path)
+    except FileNotFoundError:
+        return None
     except ValueError, KeyError, TypeError, RuntimeError:
         if not recalibrate:
             raise
@@ -86,7 +57,6 @@ def load_existing_profile(
             "Existing profile '%s' could not be loaded. Creating a new calibration.",
             name,
         )
-
         return None
 
 

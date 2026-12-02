@@ -102,7 +102,7 @@ class HyprlandEventListener:
 
     def start(self) -> None:
         if self._thread is not None:
-            raise RuntimeError("Event listener hsa already been started")
+            raise RuntimeError("Event listener has already been started")
 
         self._thread = Thread(
             target=self._listen, name="hyprland-event-listener", daemon=True

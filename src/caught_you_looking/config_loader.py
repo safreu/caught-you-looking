@@ -61,7 +61,7 @@ CONFIG_FIELDS: dict[str, ConfigField] = {
     ),
 }
 
-CONFIG_SECTION = {key.rsplit(".", 1)[0] for key in CONFIG_FIELDS if "." in key}
+CONFIG_SECTIONS = {key.rsplit(".", 1)[0] for key in CONFIG_FIELDS if "." in key}
 
 
 def load_toml(path: Path) -> dict[str, Any]:
@@ -103,7 +103,7 @@ def flatten_config(
             raise ValueError(f"Invalid configuration key '{full_key}'.")
 
         if isinstance(value, dict):
-            if full_key not in CONFIG_SECTION:
+            if full_key not in CONFIG_SECTIONS:
                 raise ValueError(f"Unknown configuration section '{full_key}'.")
             flattened.update(flatten_config(value, full_key))
         else:
