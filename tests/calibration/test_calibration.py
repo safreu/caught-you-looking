@@ -38,7 +38,7 @@ def test_calibrate_monitor(
         Mock(return_value=poses),
     )
 
-    calibration = calibrate_monitor("DP-1", camera, landmarker, 2.0)
+    calibration = calibrate_monitor("DP-1", camera, landmarker, duration=2.0)
 
     assert calibration.name == "DP-1"
     assert calibration.pose == HeadPose(15.0, 30.0, 0.0)
@@ -56,7 +56,7 @@ def test_calibrate_monitor_without_detected_face(
     )
 
     with pytest.raises(RuntimeError, match="No head poses detected"):
-        calibrate_monitor("DP-1", camera, landmarker, 2.0)
+        calibrate_monitor("DP-1", camera, landmarker, duration=2.0)
 
 
 def test_calibrate_monitor_camera_failure(
@@ -66,4 +66,4 @@ def test_calibrate_monitor_camera_failure(
     camera.read.return_value = (False, None)
 
     with pytest.raises(RuntimeError, match="Failed to read frame"):
-        calibrate_monitor("DP-1", camera, landmarker, 2.0)
+        calibrate_monitor("DP-1", camera, landmarker, duration=2.0)

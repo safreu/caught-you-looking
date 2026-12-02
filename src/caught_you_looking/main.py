@@ -1,6 +1,6 @@
 import logging
 
-from .cli import parse_args
+from .cli import config_from_args, parse_args
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,8 @@ def main() -> int:
 
         from .application import run
 
-        run(args)
+        config = config_from_args(args)
+        run(config)
 
     except KeyboardInterrupt:
         logger.info("Tracking interrupted by user.")

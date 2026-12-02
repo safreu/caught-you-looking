@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 
 @contextmanager
-def open_camera(device: int = 0, fps: int = 15) -> Iterator[cv2.VideoCapture]:
+def open_camera(device: int, fps: int) -> Iterator[cv2.VideoCapture]:
     logger.debug("Opening camera device %d.", device)
     camera = cv2.VideoCapture(device, cv2.CAP_V4L2)
 

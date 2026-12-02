@@ -18,7 +18,7 @@ def calibrate_monitor(
     name: str,
     camera: cv2.VideoCapture,
     landmarker: FaceLandmarker,
-    duration: float = 2.0,
+    duration: float,
 ) -> MonitorCalibration:
     input(f"Look at the center of your monitor {name} and press Enter")
 
@@ -46,7 +46,7 @@ def calibrate_monitors(
     monitors: list[str],
     camera: cv2.VideoCapture,
     landmarker: FaceLandmarker,
-    duration: float = 2.0,
+    duration: float,
 ) -> list[MonitorCalibration]:
     return [calibrate_monitor(name, camera, landmarker, duration) for name in monitors]
 

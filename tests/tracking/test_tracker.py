@@ -62,7 +62,7 @@ def tracker(
 
 def test_empty_calibrations() -> None:
     with pytest.raises(ValueError):
-        MonitorTracker([])
+        MonitorTracker(calibrations=[], window_size=5, dwell_time=0.3)
 
 
 @pytest.mark.parametrize("window_size", [0, -1, -10])
@@ -71,7 +71,7 @@ def test_invalid_window_size(
     window_size: int,
 ) -> None:
     with pytest.raises(ValueError):
-        MonitorTracker(calibrations, window_size=window_size)
+        MonitorTracker(calibrations, window_size=window_size, dwell_time=0.3)
 
 
 @pytest.mark.parametrize(
@@ -82,7 +82,7 @@ def test_invalid_dwell_time(
     dwell_time: float,
 ) -> None:
     with pytest.raises(ValueError):
-        MonitorTracker(calibrations, dwell_time=dwell_time)
+        MonitorTracker(calibrations, window_size=5, dwell_time=dwell_time)
 
 
 # Dwell time

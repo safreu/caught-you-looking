@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 class HyprlandEventListener:
     _SHUTDOWN_TIMEOUT = 3.0
 
-    def __init__(self, socket_timeout: float = 2.0) -> None:
+    def __init__(self, socket_timeout: float) -> None:
         self._events: Queue[str] = Queue()
         self._errors: Queue[Exception] = Queue()
 
@@ -36,7 +36,13 @@ class HyprlandEventListener:
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        self.stop()
+        try:
+            self.stop()
+        except TimeoutError:
+            if exc_type is None:
+                raise
+
+            logger.exception("Failed to stop listener during exception handling.")
 
         if exc_type is None:
             self.raise_if_failed()
@@ -96,7 +102,7 @@ class HyprlandEventListener:
 
     def start(self) -> None:
         if self._thread is not None:
-            raise RuntimeError("Event listener is already running")
+            raise RuntimeError("Event listener hsa already been started")
 
         self._thread = Thread(
             target=self._listen, name="hyprland-event-listener", daemon=True

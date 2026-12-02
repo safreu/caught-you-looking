@@ -27,8 +27,8 @@ def resolve_profile(
     camera: cv2.VideoCapture,
     landmarker: FaceLandmarker,
     *,
-    recalibrate: bool = False,
-    duration: float = 2.0,
+    recalibrate: bool,
+    duration: float,
 ) -> CalibrationProfile:
     existing = None if recalibrate else load_existing_profile(profile)
 
@@ -96,7 +96,7 @@ def create_profile(
     device: CameraDevice,
     camera: cv2.VideoCapture,
     landmarker: FaceLandmarker,
-    duration: float = 2.0,
+    duration: float,
 ) -> CalibrationProfile:
     from .calibration import calibrate_monitors
 

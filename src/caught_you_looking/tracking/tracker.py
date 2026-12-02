@@ -15,8 +15,8 @@ class MonitorTracker:
     def __init__(
         self,
         calibrations: list[MonitorCalibration],
-        window_size: int = 5,
-        dwell_time: float = 0.3,
+        window_size: int,
+        dwell_time: float,
     ) -> None:
         if not calibrations:
             raise ValueError("At least one calibration is required")

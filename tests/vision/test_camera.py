@@ -26,7 +26,7 @@ def capture(
 
 
 def test_open_camera(capture: Mock) -> None:
-    with open_camera(0, 15) as camera:
+    with open_camera(device=0, fps=15) as camera:
         assert camera is capture
         capture.release.assert_not_called()
 
@@ -34,13 +34,13 @@ def test_open_camera(capture: Mock) -> None:
 
 
 def test_open_camera_uses_selected_device(capture: Mock) -> None:
-    with open_camera(2):
+    with open_camera(device=2, fps=15):
         constructor = cast(Mock, camera_module.cv2.VideoCapture)
         constructor.assert_called_once_with(2, camera_module.cv2.CAP_V4L2)
 
 
 def test_open_camera_configures_fps(capture: Mock) -> None:
-    with open_camera(0, 15):
+    with open_camera(device=0, fps=15):
         capture.set.assert_called_once_with(
             camera_module.cv2.CAP_PROP_FPS,
             15,
@@ -50,7 +50,10 @@ def test_open_camera_configures_fps(capture: Mock) -> None:
 def test_open_camera_failed(capture: Mock) -> None:
     capture.isOpened.return_value = False
 
-    with pytest.raises(RuntimeError, match="Could not open camera"), open_camera():
+    with (
+        pytest.raises(RuntimeError, match="Could not open camera"),
+        open_camera(device=0, fps=15),
+    ):
         pytest.fail("Camera should not have opened")
 
     capture.release.assert_called_once()
@@ -58,7 +61,7 @@ def test_open_camera_failed(capture: Mock) -> None:
 
 
 def test_open_camera_releases_on_exception(capture: Mock) -> None:
-    with pytest.raises(ValueError, match="Test error"), open_camera():
+    with pytest.raises(ValueError, match="Test error"), open_camera(device=0, fps=15):
         raise ValueError("Test error")
 
     capture.release.assert_called_once()
@@ -69,7 +72,10 @@ def test_open_camera_releases_on_configuration_failure(
 ) -> None:
     capture.set.side_effect = RuntimeError("Configuration failed")
 
-    with pytest.raises(RuntimeError, match="Configuration failed"), open_camera():
+    with (
+        pytest.raises(RuntimeError, match="Configuration failed"),
+        open_camera(device=0, fps=15),
+    ):
         pytest.fail("Camera configuration should have failed")
 
     capture.release.assert_called_once()

@@ -21,7 +21,7 @@ def run_tracking(
     landmarker: FaceLandmarker,
     tracker: MonitorTracker,
     listener: HyprlandEventListener,
-    preview: bool = False,
+    preview: bool,
 ) -> None:
     try:
         while listener.is_running():
