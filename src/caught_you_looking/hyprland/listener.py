@@ -1,3 +1,4 @@
+import logging
 import os
 import socket
 from pathlib import Path
@@ -8,14 +9,31 @@ from typing import Self
 
 from .events import parse_focused_monitor_event
 
+logger = logging.getLogger(__name__)
+
 
 class HyprlandEventListener:
-    def __init__(self, socket_timeout: float = 2.0) -> None:
+    """Listen for Hyprland events in a background thread.
+
+    The listener is single-use once its background thread has
+    successfully started. A stopped listener cannot be restarted.
+
+    Calling stop() before start() or multiple times is safe.
+    Thread construction or startup failures allow another
+    startup attempt.
+
+    Lifecycle methods must be called sequentially by the
+    controlling thread.
+    """
+
+    _SHUTDOWN_TIMEOUT = 3.0
+
+    def __init__(self, socket_timeout: float) -> None:
         self._events: Queue[str] = Queue()
         self._errors: Queue[Exception] = Queue()
 
         self._stop_event = Event()
-        self._ready_event = Event()
+        self._startup_event = Event()
 
         self._thread: Thread | None = None
 
@@ -31,7 +49,13 @@ class HyprlandEventListener:
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        self.stop()
+        try:
+            self.stop()
+        except TimeoutError:
+            if exc_type is None:
+                raise
+
+            logger.exception("Failed to stop listener during exception handling.")
 
         if exc_type is None:
             self.raise_if_failed()
@@ -40,11 +64,16 @@ class HyprlandEventListener:
         try:
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
                 connection.settimeout(self._socket_timeout)
-                connection.connect(str(get_event_socket_path()))
+
+                socket_path = str(get_event_socket_path())
+                logger.debug("Connecting to Hyprland event socket: %s", socket_path)
+
+                connection.connect(socket_path)
 
                 connection.settimeout(0.5)
 
-                self._ready_event.set()
+                logger.debug("Connected to Hyprland event socket.")
+                self._startup_event.set()
 
                 buffer = b""
 
@@ -67,12 +96,14 @@ class HyprlandEventListener:
                         monitor = parse_focused_monitor_event(line.decode("utf-8"))
 
                         if monitor is not None:
+                            logger.debug("Received monitor focus event: %s", monitor)
                             self._events.put(monitor)
 
         except Exception as e:  # noqa: BLE001
             self._errors.put(e)
         finally:
             self._stop_event.set()
+            self._startup_event.set()
 
     def drain_focus_events(self) -> str | None:
         monitor = None
@@ -83,28 +114,49 @@ class HyprlandEventListener:
             return monitor
 
     def start(self) -> None:
+        """Start the listener and wait for the socket connection."""
+
         if self._thread is not None:
-            raise RuntimeError("Event listener is already running")
+            raise RuntimeError("Event listener has already been started")
 
-        self._thread = Thread(target=self._listen)
-
-        self._thread.start()
+        thread = Thread(
+            target=self._listen, name="hyprland-event-listener", daemon=True
+        )
+        thread.start()
+        self._thread = thread
 
         try:
-            if not self._ready_event.wait(timeout=self._socket_timeout + 1.0):
+            if not self._startup_event.wait(timeout=self._socket_timeout + 1.0):
                 self.raise_if_failed()
 
                 raise TimeoutError("Couldn't connect to the Hyprland socket in time")
 
+            self.raise_if_failed()
+
+            logger.debug("Hyprland event listener started.")
+
         except BaseException:
-            self.stop()
+            try:
+                self.stop()
+            except TimeoutError:
+                logger.exception("Failed to stop listener after startup failure.")
+
             raise
 
     def stop(self) -> None:
+        """Request shutdown and wait for the background thread to terminate."""
+
+        if self._thread is None:
+            return
+
         self._stop_event.set()
 
-        if self._thread is not None:
-            self._thread.join()
+        self._thread.join(timeout=self._SHUTDOWN_TIMEOUT)
+
+        if self._thread.is_alive():
+            raise TimeoutError("Hyprland event listener failed to stop in time")
+
+        logger.debug("Hyprland event listener stopped.")
 
     def raise_if_failed(self) -> None:
         try:

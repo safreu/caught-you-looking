@@ -4,9 +4,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from math import hypot
 from statistics import mean
+from typing import TYPE_CHECKING
 
-import numpy as np
-from scipy.spatial.transform import Rotation
+if TYPE_CHECKING:
+    import numpy as np
 
 
 @dataclass
@@ -17,10 +18,12 @@ class HeadPose:
 
     @classmethod
     def from_matrix(cls, matrix: np.ndarray) -> HeadPose:
-        rotation = Rotation.from_matrix(matrix[:3, :3])
-        pitch, yaw, role = rotation.as_euler("xyz", degrees=True)
+        from scipy.spatial.transform import Rotation
 
-        return cls(float(pitch), float(yaw), float(role))
+        rotation = Rotation.from_matrix(matrix[:3, :3])
+        pitch, yaw, roll = rotation.as_euler("xyz", degrees=True)
+
+        return cls(float(pitch), float(yaw), float(roll))
 
     @classmethod
     def average_pose(cls, samples: Sequence[HeadPose]) -> HeadPose:

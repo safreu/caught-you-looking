@@ -1,7 +1,12 @@
+import logging
 from pathlib import Path
+from stat import S_ISREG
+from tempfile import NamedTemporaryFile
 from urllib.request import urlretrieve
 
 from caught_you_looking.paths import get_model_path
+
+logger = logging.getLogger(__name__)
 
 MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/"
@@ -12,19 +17,41 @@ MODEL_URL = (
 def download_model(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    temp_path = path.with_suffix(path.suffix + ".tmp")
+    temp_path: Path | None = None
+
+    logger.info("Downloading face landmarker model...")
+    logger.debug("Model download URL: %s", MODEL_URL)
 
     try:
+        with NamedTemporaryFile(
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as file:
+            temp_path = Path(file.name)
+
         urlretrieve(MODEL_URL, temp_path)
         temp_path.replace(path)
+
     finally:
-        temp_path.unlink(missing_ok=True)
+        if temp_path is not None:
+            temp_path.unlink(missing_ok=True)
+
+    logger.info("Model download complete.")
 
 
 def ensure_model() -> Path:
     path = get_model_path()
 
-    if not path.is_file():
+    try:
+        mode = path.stat().st_mode
+
+    except FileNotFoundError:
         download_model(path)
+        return path
+
+    if not S_ISREG(mode):
+        raise RuntimeError(f"Model path '{path}' is not a regular file.")
 
     return path

@@ -1,6 +1,6 @@
 [project]
 name = "caught-you-looking"
-version = "0.1.0"
+version = "0.2.0"
 description = "Automatic monitor focusing based on head orientation for Hyprland."
 readme = "README.md"
 authors = [{ name = "Samuel Freundel", email = "samuel.freundel@uni-ulm.de" }]
@@ -17,6 +17,7 @@ classifiers = [
   "Topic :: Desktop Environment",
 ]
 dependencies = [
+  "cv2-enumerate-cameras>=1.4.0",
   "mediapipe>=1.2.3",
   "numpy>=2.5.5",
   "opencv-python>=5.1.0.95",
@@ -46,7 +47,7 @@ extend-select = ["I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --import-mode=importlib"
 
 [tool.coverage.run]
 source = ["caught_you_looking"]

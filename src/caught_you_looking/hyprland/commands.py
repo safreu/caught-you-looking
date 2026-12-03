@@ -28,5 +28,7 @@ def get_focused_monitor() -> str | None:
 def focus_monitor(name: str) -> None:
     subprocess.run(
         ["hyprctl", "dispatch", f'hl.dsp.focus({{ monitor = "{name}" }})'],
+        capture_output=True,
+        text=True,
         check=True,
     )

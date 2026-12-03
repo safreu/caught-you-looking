@@ -1,46 +1,23 @@
-import re
+import logging
+from typing import TYPE_CHECKING
 
-import cv2
-from mediapipe.tasks.python.vision.face_landmarker import (
-    FaceLandmarker,
+from caught_you_looking.paths import (
+    get_calibration_path,
+    get_calibrations_dir,
 )
 
-from caught_you_looking.paths import get_calibration_path, get_calibrations_dir
+from .persistence import load_profile, save_profile
+from .types import CalibrationProfile
 
-from .calibration import (
-    MonitorCalibration,
-    calibrate_monitors,
-)
-from .persistence import load_calibrations, save_calibrations
+if TYPE_CHECKING:
+    import cv2
+    from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarker
 
+    from caught_you_looking.vision.discovery import CameraDevice
 
-def resolve_calibrations(
-    profile: str,
-    monitors: list[str],
-    camera: cv2.VideoCapture,
-    landmarker: FaceLandmarker,
-    *,
-    recalibrate: bool = False,
-    duration: float = 2.0,
-) -> list[MonitorCalibration]:
-    calibration_path = get_calibration_path(profile)
+    from .types import MonitorCalibration
 
-    if recalibrate or not calibration_path.is_file():
-        calibrations = calibrate_monitors(monitors, camera, landmarker, duration)
-
-        save_calibrations(calibration_path, calibrations)
-
-        return calibrations
-
-    calibrations = load_calibrations(calibration_path)
-
-    if not calibration_matches(monitors, calibrations):
-        raise RuntimeError(
-            f"Connected monitors do not match profile `{profile}`. "
-            "Select another profile or use `--recalibrate`."
-        )
-
-    return calibrations
+logger = logging.getLogger(__name__)
 
 
 def list_profiles() -> list[str]:
@@ -49,17 +26,82 @@ def list_profiles() -> list[str]:
     return sorted(path.stem for path in directory.glob("*.json") if path.is_file())
 
 
-def calibration_matches(
-    monitors: list[str], calibrations: list[MonitorCalibration]
-) -> bool:
-    calibrated = set({calibration.name for calibration in calibrations})
+def monitors_match(monitors: list[str], calibrations: list[MonitorCalibration]) -> bool:
+    calibrated = {calibration.name for calibration in calibrations}
     connected = set(monitors)
     return calibrated == connected
 
 
-def validate_profile_name(name: str) -> str:
-    match = re.fullmatch(r"[a-zA-Z0-9_-]+", name)
-    if match:
-        return match.group()
-    else:
-        raise ValueError("Profile name is invalid")
+def camera_matches(device: CameraDevice, profile: CalibrationProfile) -> bool:
+    return device.identifier == profile.camera_identifier
+
+
+def load_existing_profile(
+    name: str,
+    *,
+    recalibrate: bool,
+) -> CalibrationProfile | None:
+    path = get_calibration_path(name)
+
+    logger.debug("Calibration path: %s", path)
+
+    try:
+        return load_profile(path)
+    except FileNotFoundError:
+        return None
+    except ValueError, KeyError, TypeError, RuntimeError:
+        if not recalibrate:
+            raise
+
+        logger.warning(
+            "Existing profile '%s' could not be loaded. Creating a new calibration.",
+            name,
+        )
+        return None
+
+
+def create_profile(
+    name: str,
+    monitors: list[str],
+    device: CameraDevice,
+    camera: cv2.VideoCapture,
+    landmarker: FaceLandmarker,
+    duration: float,
+) -> CalibrationProfile:
+    from .calibration import calibrate_monitors
+
+    logger.info("Calibrating profile: '%s'.", name)
+
+    calibrations = calibrate_monitors(monitors, camera, landmarker, duration)
+
+    profile = CalibrationProfile(
+        camera_identifier=device.identifier,
+        camera_name=device.name,
+        monitors=calibrations,
+    )
+
+    save_profile(get_calibration_path(name), profile)
+
+    logger.info("Calibration complete. Profile '%s' saved.", name)
+
+    return profile
+
+
+def validate_profile(
+    name: str,
+    profile: CalibrationProfile,
+    device: CameraDevice,
+    monitors: list[str],
+) -> None:
+    if not camera_matches(device, profile):
+        raise RuntimeError(
+            f"Selected camera '{device.name}' does not match "
+            f"calibrated camera '{profile.camera_name}'. "
+            "Select another camera or profile, or use --recalibrate."
+        )
+
+    if not monitors_match(monitors, profile.monitors):
+        raise RuntimeError(
+            f"Connected monitors do not match profile '{name}'. "
+            "Select another profile or use --recalibrate."
+        )
