@@ -51,10 +51,14 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1 libglib2.0-0 libegl1
+          sudo apt-get install -y libgl1 libglib2.0-0 libegl1 libgles2
 
       - name: Install dependencies
         run: uv sync --locked
+
+      - name: Check MediaPipe shared library dependencies
+        run: |
+          find .venv -name libmediapipe.so -exec ldd {} \;
 
       - name: Run tests
         run: uv run --locked pytest
